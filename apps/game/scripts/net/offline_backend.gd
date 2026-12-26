@@ -35,6 +35,10 @@ var _tour_energy: Dictionary = {}
 var _tour_chests: Array = []      # [{id,tier,city_id,source,opened}]
 var _tour_chest_seq: int = 0
 var _tour_moves_seen: Dictionary = {}   # nonce -> result (idempotency)
+# Async PvP-lite fixtures.
+var _tour_challenges: Array = []        # [{id,owner_id,song_id,difficulty,city_id,score,grade}]
+var _tour_challenge_seq: int = 0
+var _tour_coop: Dictionary = {}         # event_id -> {id,name,target,progress,...}
 
 # Restore the pristine signup-grant state (used by tests between cases).
 func reset() -> void:
@@ -46,6 +50,9 @@ func reset() -> void:
 	_tour_chests.clear()
 	_tour_chest_seq = 0
 	_tour_moves_seen.clear()
+	_tour_challenges.clear()
+	_tour_challenge_seq = 0
+	_tour_coop.clear()
 
 # ---------------------------------------------------------------------------
 # Fixture loading
@@ -370,3 +377,64 @@ func tour_travel() -> ApiResult:
 	_tour_board["rng_seed"] = (int(_tour_board["rng_seed"]) * 1103515245 + 12345) & 0xFFFFFFFF
 	return ApiResult.success(200, {"duplicate": false, "city_id": "synthwave_city",
 		"cities_cleared": _tour_board["cities_cleared"]}, ApiResult.Source.FIXTURE)
+
+# ===========================================================================
+# World Tour async PvP-lite (FIXTURE). In-memory challenges + a co-op meter so
+# the PvP mechanism works in dev/headless. Offline has no verified submissions,
+# so scores are deterministic pseudo-values (honest FIXTURE behavior).
+# ===========================================================================
+
+func _tour_pvp_ensure() -> void:
+	if _tour_coop.is_empty():
+		_tour_coop = {"neon_nights": {"id": "neon_nights", "name": "Neon Nights",
+			"target": 100, "progress": 20, "reward": {}, "active": true}}
+	if _tour_challenges.is_empty():
+		# One seeded rival so ghost races have a target to chase.
+		_tour_challenge_seq += 1
+		_tour_challenges.append({"id": "rival-1", "owner_id": "rival", "song_id": "fixture",
+			"difficulty": "medium", "city_id": "synthwave_city", "score": 820000, "grade": "A"})
+
+func _tour_pseudo_score(submission_id: String) -> int:
+	# Deterministic 600k..1.0M from the id, standing in for a verified score.
+	var st := TourRoll.seed_state(hash(submission_id) & 0xFFFFFFFF)
+	return 600000 + int(TourRoll.next_(st) * 400000.0)
+
+func tour_post_challenge(submission_id: String, _expires_in_hours: int = 48) -> ApiResult:
+	_tour_pvp_ensure()
+	_tour_challenge_seq += 1
+	var id := "offl-ch-%d" % _tour_challenge_seq
+	var score := _tour_pseudo_score(submission_id)
+	_tour_challenges.append({"id": id, "owner_id": "me", "song_id": "fixture",
+		"difficulty": "medium", "city_id": "synthwave_city", "score": score, "grade": "A"})
+	return ApiResult.success(200, {"id": id, "score": score, "grade": "A", "song_id": "fixture"},
+		ApiResult.Source.FIXTURE)
+
+func tour_list_challenges(_song_id: String = "", _city_id: String = "") -> ApiResult:
+	_tour_pvp_ensure()
+	return ApiResult.success(200, {"challenges": _tour_challenges.duplicate(true)}, ApiResult.Source.FIXTURE)
+
+func tour_record_attempt(challenge_id: String, submission_id: String) -> ApiResult:
+	_tour_pvp_ensure()
+	var target := -1
+	for c in _tour_challenges:
+		if c["id"] == challenge_id:
+			target = int(c["score"]); break
+	if target < 0:
+		return ApiResult.failure(404, "not_found", "no such challenge", ApiResult.Source.FIXTURE)
+	var score := _tour_pseudo_score(submission_id)
+	return ApiResult.success(200, {"won": score >= target, "target": target, "score": score},
+		ApiResult.Source.FIXTURE)
+
+func tour_list_coop() -> ApiResult:
+	_tour_pvp_ensure()
+	return ApiResult.success(200, {"events": _tour_coop.values()}, ApiResult.Source.FIXTURE)
+
+func tour_contribute_coop(event_id: String, submission_id: String) -> ApiResult:
+	_tour_pvp_ensure()
+	if not _tour_coop.has(event_id):
+		return ApiResult.failure(404, "not_found", "no such event", ApiResult.Source.FIXTURE)
+	# grade-weighted: offline treats every gig as an "A" (+5), like the server map.
+	var ev: Dictionary = _tour_coop[event_id]
+	ev["progress"] = int(ev["progress"]) + 5
+	return ApiResult.success(200, {"progress": ev["progress"], "target": ev["target"],
+		"complete": int(ev["progress"]) >= int(ev["target"])}, ApiResult.Source.FIXTURE)

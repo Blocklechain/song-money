@@ -144,6 +144,74 @@ export interface TourStore {
     rngSeed: number,
     idempotencyKey: string,
   ): Promise<Record<string, unknown>>;
+  // --- async PvP-lite (v1) -------------------------------------------------
+  postChallenge(p: PostChallengeParams): Promise<string>;
+  listChallenges(filter: ChallengeFilter): Promise<ChallengeRow[]>;
+  getChallenge(id: string): Promise<ChallengeRow | null>;
+  recordAttempt(
+    challengeId: string,
+    userId: string,
+    score: number,
+    grade: Grade,
+    submissionId: string,
+  ): Promise<AttemptResult>;
+  listCoop(): Promise<CoopEventRow[]>;
+  contributeCoop(eventId: string, userId: string, amount: number): Promise<CoopResult>;
+}
+
+// --- async PvP-lite shapes (mirrored from 0011) ----------------------------
+
+export interface PostChallengeParams {
+  ownerId: string;
+  songId: string;
+  difficulty: Difficulty;
+  cityId: string | null;
+  score: number;
+  grade: Grade;
+  submissionId: string;
+  expiresAt: string | null;
+}
+
+export interface ChallengeFilter {
+  songId?: string;
+  cityId?: string;
+  limit: number;
+}
+
+export interface ChallengeRow {
+  id: string;
+  owner_id: string;
+  song_id: string;
+  difficulty: Difficulty;
+  city_id: string | null;
+  score: number;
+  grade: Grade;
+  submission_id: string | null;
+  created_at: string;
+  expires_at: string | null;
+}
+
+export interface AttemptResult {
+  won: boolean;
+  target: number;
+  score: number;
+}
+
+export interface CoopEventRow {
+  id: string;
+  name: string;
+  target: number;
+  progress: number;
+  reward: Record<string, unknown>;
+  starts_at: string;
+  ends_at: string | null;
+  active: boolean;
+}
+
+export interface CoopResult {
+  progress: number;
+  target: number;
+  complete: boolean;
 }
 
 function fail(context: string, error: { code?: string; message?: string }): never {
@@ -300,5 +368,82 @@ export const supabaseTourStore: TourStore = {
     });
     if (error) fail("travel", error);
     return (data ?? {}) as Record<string, unknown>;
+  },
+
+  async postChallenge(p) {
+    const { data, error } = await db().rpc("tour_post_challenge", {
+      p_owner_id: p.ownerId,
+      p_song_id: p.songId,
+      p_difficulty: p.difficulty,
+      p_city_id: p.cityId,
+      p_score: p.score,
+      p_grade: p.grade,
+      p_submission_id: p.submissionId,
+      p_expires_at: p.expiresAt,
+    });
+    if (error) fail("postChallenge", error);
+    return String(data);
+  },
+
+  async listChallenges(filter) {
+    let q = db()
+      .from("tour_challenges")
+      .select("id, owner_id, song_id, difficulty, city_id, score, grade, submission_id, created_at, expires_at")
+      .order("created_at", { ascending: false })
+      .limit(filter.limit);
+    if (filter.songId) q = q.eq("song_id", filter.songId);
+    if (filter.cityId) q = q.eq("city_id", filter.cityId);
+    const { data, error } = await q;
+    if (error) throw AppError.internal(`tour.listChallenges: ${error.message}`);
+    const now = Date.now();
+    // Hide expired challenges (defence-in-depth; the UI also filters).
+    return ((data ?? []) as unknown as ChallengeRow[]).filter(
+      (r) => !r.expires_at || Date.parse(r.expires_at) > now,
+    );
+  },
+
+  async getChallenge(id) {
+    const { data, error } = await db()
+      .from("tour_challenges")
+      .select("id, owner_id, song_id, difficulty, city_id, score, grade, submission_id, created_at, expires_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw AppError.internal(`tour.getChallenge: ${error.message}`);
+    return (data ?? null) as unknown as ChallengeRow | null;
+  },
+
+  async recordAttempt(challengeId, userId, score, grade, submissionId) {
+    const { data, error } = await db().rpc("tour_record_attempt", {
+      p_challenge_id: challengeId,
+      p_user_id: userId,
+      p_score: score,
+      p_grade: grade,
+      p_submission_id: submissionId,
+    });
+    if (error) fail("recordAttempt", error);
+    return data as AttemptResult;
+  },
+
+  async listCoop() {
+    const { data, error } = await db()
+      .from("tour_coop_events")
+      .select("id, name, target, progress, reward, starts_at, ends_at, active")
+      .eq("active", true)
+      .order("starts_at", { ascending: false });
+    if (error) throw AppError.internal(`tour.listCoop: ${error.message}`);
+    const now = Date.now();
+    return ((data ?? []) as unknown as CoopEventRow[]).filter(
+      (e) => !e.ends_at || Date.parse(e.ends_at) > now,
+    );
+  },
+
+  async contributeCoop(eventId, userId, amount) {
+    const { data, error } = await db().rpc("tour_contribute_coop", {
+      p_event_id: eventId,
+      p_user_id: userId,
+      p_amount: amount,
+    });
+    if (error) fail("contributeCoop", error);
+    return data as CoopResult;
   },
 };

@@ -11,6 +11,7 @@
  */
 import { AppError } from "@songmoney/shared";
 import {
+  COOP_POINTS_BY_GRADE,
   DEFAULT_CHEST_ODDS,
   gigReward,
   hashSeed,
@@ -163,6 +164,75 @@ export function createTourService(store: TourStore = supabaseTourStore) {
       const seed = hashSeed(`${userId}:${next.id}:${board.cities_cleared + 1}`);
       const res = await store.travel(userId, next.id, seed, `travel:${userId}:${board.cities_cleared}`);
       return { city: next.id, ...res };
+    },
+
+    // --- async PvP-lite (v1): challenges, ghost races, co-op -----------------
+
+    /**
+     * Post a "beat my score" challenge from one of the player's OWN verified
+     * gigs. The score/grade/song/difficulty come from score_submissions — never
+     * the client — so a challenge can't advertise a score the owner didn't earn.
+     */
+    async postChallenge(userId: string, submissionId: string, expiresInHours = 48) {
+      const gig = await store.getVerifiedGig(submissionId);
+      if (!gig) throw AppError.notFound("No such verified submission");
+      if (gig.userId !== userId) throw AppError.forbidden("Not your submission");
+      const board = await store.getBoard(userId);
+      const expiresAt =
+        expiresInHours > 0 ? new Date(Date.now() + expiresInHours * 3_600_000).toISOString() : null;
+      const id = await store.postChallenge({
+        ownerId: userId,
+        songId: gig.songId,
+        difficulty: gig.difficulty,
+        cityId: board?.city_id ?? null,
+        score: gig.score,
+        grade: gig.grade,
+        submissionId,
+        expiresAt,
+      });
+      return { id, score: gig.score, grade: gig.grade, song_id: gig.songId };
+    },
+
+    challenges(filter: { songId?: string; cityId?: string; limit?: number }) {
+      const limit = Math.min(Math.max(filter.limit ?? 25, 1), 100);
+      return store.listChallenges({ songId: filter.songId, cityId: filter.cityId, limit });
+    },
+
+    /**
+     * Record a ghost-race attempt against a challenge using the player's OWN
+     * verified submission. Win/loss is decided server-side (the RPC compares to
+     * the owner's target); the response says whether you beat it.
+     */
+    async recordAttempt(userId: string, challengeId: string, submissionId: string) {
+      const challenge = await store.getChallenge(challengeId);
+      if (!challenge) throw AppError.notFound("No such challenge");
+      if (challenge.expires_at && Date.parse(challenge.expires_at) <= Date.now()) {
+        throw AppError.badRequest("Challenge has expired");
+      }
+      const gig = await store.getVerifiedGig(submissionId);
+      if (!gig) throw AppError.notFound("No such verified submission");
+      if (gig.userId !== userId) throw AppError.forbidden("Not your submission");
+      if (gig.songId !== challenge.song_id) {
+        throw AppError.badRequest("Attempt must be on the challenge's song");
+      }
+      return store.recordAttempt(challengeId, userId, gig.score, gig.grade, submissionId);
+    },
+
+    coopEvents() {
+      return store.listCoop();
+    },
+
+    /**
+     * Contribute to a co-op community meter from a verified gig. The amount is
+     * SERVER-decided from the gig's grade (COOP_POINTS_BY_GRADE), so the shared
+     * meter cannot be inflated by a client-supplied number.
+     */
+    async contributeCoop(userId: string, eventId: string, submissionId: string) {
+      const gig = await store.getVerifiedGig(submissionId);
+      if (!gig) throw AppError.notFound("No such verified submission");
+      if (gig.userId !== userId) throw AppError.forbidden("Not your submission");
+      const amount = COOP_POINTS_BY_GRADE[gig.grade] ?? 1;
+      return store.contributeCoop(eventId, userId, amount);
     },
   };
 }

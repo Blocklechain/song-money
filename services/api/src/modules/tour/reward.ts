@@ -33,6 +33,11 @@ export const ENCORE_BONUS_BY_GRADE: Record<Grade, number> = { D: 0, C: 0, B: 1, 
 /** A headliner (boss) gig is cleared at grade B or better. */
 export const HEADLINER_CLEAR_GRADE: Grade = "B";
 
+// Async PvP-lite: a gig's contribution to a co-op community meter, by the
+// SERVER-verified grade (never a client-supplied amount). Keeps the shared
+// meter un-spoofable — one accepted gig, grade-weighted points.
+export const COOP_POINTS_BY_GRADE: Record<Grade, number> = { D: 1, C: 2, B: 3, A: 5, S: 8 };
+
 export interface GigReward {
   /** Rep added to the board milestone meter. */
   rep: number;

@@ -11,6 +11,11 @@
  *   POST /tour/chest/:id/open   open a chest (auth)
  *   POST /tour/milestone        claim a milestone chest (auth)
  *   POST /tour/travel           travel to the next city (auth)
+ *   POST /tour/challenge        post a "beat my score" challenge from a gig (auth)
+ *   GET  /tour/challenges       list open challenges (by song/city) (auth)
+ *   POST /tour/challenge/:id/attempt  ghost-race a challenge (auth)
+ *   GET  /tour/coop             list active co-op community events (auth)
+ *   POST /tour/coop/:id/contribute    contribute a gig to a co-op meter (auth)
  */
 import { Hono } from "hono";
 import { z } from "zod";
@@ -28,6 +33,19 @@ const MoveBody = z.object({
 const GigBody = z.object({ submissionId: z.string().uuid("invalid submission id") });
 const MilestoneBody = z.object({ index: z.number().int().positive() });
 const ChestIdParam = z.string().uuid("invalid chest id");
+const ChallengeBody = z.object({
+  submissionId: z.string().uuid("invalid submission id"),
+  expiresInHours: z.number().int().min(0).max(720).optional(),
+});
+const ChallengesQuery = z.object({
+  songId: z.string().uuid().optional(),
+  cityId: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+const AttemptBody = z.object({ submissionId: z.string().uuid("invalid submission id") });
+const ContributeBody = z.object({ submissionId: z.string().uuid("invalid submission id") });
+const ChallengeIdParam = z.string().uuid("invalid challenge id");
+const CoopIdParam = z.string().min(1).max(64);
 
 /** GET /tour/cities — public city catalog (no auth). */
 routes.get("/cities", async (c) => c.json({ cities: await tourService.cities() }));
@@ -70,6 +88,42 @@ routes.post("/milestone", requireAuth, async (c) => {
 routes.post("/travel", requireAuth, async (c) => {
   const auth = getAuth(c);
   return c.json(await tourService.travel(auth.userId));
+});
+
+// --- async PvP-lite (v1) ---------------------------------------------------
+
+/** POST /tour/challenge — post a "beat my score" challenge from a verified gig. */
+routes.post("/challenge", requireAuth, async (c) => {
+  const auth = getAuth(c);
+  const { submissionId, expiresInHours } = await validateBody(c, ChallengeBody);
+  return c.json(await tourService.postChallenge(auth.userId, submissionId, expiresInHours));
+});
+
+/** GET /tour/challenges — open challenges, optionally filtered by song or city. */
+routes.get("/challenges", requireAuth, async (c) => {
+  const q = validate(ChallengesQuery, c.req.query());
+  return c.json({ challenges: await tourService.challenges(q) });
+});
+
+/** POST /tour/challenge/:id/attempt — ghost-race a challenge with your own gig. */
+routes.post("/challenge/:id/attempt", requireAuth, async (c) => {
+  const auth = getAuth(c);
+  const challengeId = validate(ChallengeIdParam, c.req.param("id"));
+  const { submissionId } = await validateBody(c, AttemptBody);
+  return c.json(await tourService.recordAttempt(auth.userId, challengeId, submissionId));
+});
+
+/** GET /tour/coop — active co-op community events. */
+routes.get("/coop", requireAuth, async (c) => {
+  return c.json({ events: await tourService.coopEvents() });
+});
+
+/** POST /tour/coop/:id/contribute — add a gig's grade-weighted points to a meter. */
+routes.post("/coop/:id/contribute", requireAuth, async (c) => {
+  const auth = getAuth(c);
+  const eventId = validate(CoopIdParam, c.req.param("id"));
+  const { submissionId } = await validateBody(c, ContributeBody);
+  return c.json(await tourService.contributeCoop(auth.userId, eventId, submissionId));
 });
 
 export default routes;

@@ -397,6 +397,45 @@ func tour_travel() -> ApiResult:
 		return _offline.tour_travel()
 	return await _request(HTTPClient.METHOD_POST, "/tour/travel", {}, null, true)
 
+# --- World Tour async PvP-lite (v1) ----------------------------------------
+func tour_post_challenge(submission_id: String, expires_in_hours: int = 48) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_post_challenge(submission_id, expires_in_hours)
+	return await _request(HTTPClient.METHOD_POST, "/tour/challenge", {},
+		{"submissionId": submission_id, "expiresInHours": expires_in_hours}, true)
+
+func tour_list_challenges(song_id: String = "", city_id: String = "") -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_list_challenges(song_id, city_id)
+	var query := {}
+	if song_id != "":
+		query["songId"] = song_id
+	if city_id != "":
+		query["cityId"] = city_id
+	return await _request(HTTPClient.METHOD_GET, "/tour/challenges", query, null, true)
+
+func tour_record_attempt(challenge_id: String, submission_id: String) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_record_attempt(challenge_id, submission_id)
+	return await _request(HTTPClient.METHOD_POST, "/tour/challenge/%s/attempt" % challenge_id, {},
+		{"submissionId": submission_id}, true)
+
+func tour_list_coop() -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_list_coop()
+	return await _request(HTTPClient.METHOD_GET, "/tour/coop", {}, null, true)
+
+func tour_contribute_coop(event_id: String, submission_id: String) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_contribute_coop(event_id, submission_id)
+	return await _request(HTTPClient.METHOD_POST, "/tour/coop/%s/contribute" % event_id, {},
+		{"submissionId": submission_id}, true)
+
 # ---------------------------------------------------------------------------
 # Analytics beacon (SPEC §12, PHASE6 §1). Records ONE client-originated event
 # occurrence to POST /analytics/events — the server stamps time + acting user and

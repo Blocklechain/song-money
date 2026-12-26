@@ -90,6 +90,40 @@ class Chest extends RefCounted:
 		ch.source = DtoUtil.s(d, "source", "")
 		return ch
 
+class Challenge extends RefCounted:
+	var id: String = ""
+	var owner_id: String = ""
+	var song_id: String = ""
+	var difficulty: String = "medium"
+	var city_id: String = ""
+	var score: int = 0
+	var grade: String = "D"
+	static func parse(d: Dictionary) -> Challenge:
+		var c := Challenge.new()
+		c.id = DtoUtil.s(d, "id", "")
+		c.owner_id = DtoUtil.s(d, "owner_id", "")
+		c.song_id = DtoUtil.s(d, "song_id", "")
+		c.difficulty = DtoUtil.s(d, "difficulty", "medium")
+		c.city_id = DtoUtil.s(d, "city_id", "")
+		c.score = DtoUtil.i(d, "score", 0)
+		c.grade = DtoUtil.s(d, "grade", "D")
+		return c
+
+class CoopEvent extends RefCounted:
+	var id: String = ""
+	var name: String = ""
+	var target: int = 1
+	var progress: int = 0
+	static func parse(d: Dictionary) -> CoopEvent:
+		var e := CoopEvent.new()
+		e.id = DtoUtil.s(d, "id", "")
+		e.name = DtoUtil.s(d, "name", "")
+		e.target = maxi(1, DtoUtil.i(d, "target", 1))
+		e.progress = maxi(0, DtoUtil.i(d, "progress", 0))
+		return e
+	func percent() -> float:
+		return clampf(float(progress) / float(target), 0.0, 1.0)
+
 # The parsed /tour/sync payload: energy + (maybe) board + unopened chests.
 class Sync extends RefCounted:
 	var energy: Energy = Energy.new()
