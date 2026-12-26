@@ -52,7 +52,7 @@ application/bundle_identifier="song.money.alienbeing"
 application/name="song.money"
 application/short_version="1.0"
 application/version="1"
-application/min_ios_version="13.0"
+application/min_ios_version="15.0"
 ; 1 = iPhone only (portrait rhythm game, SPEC §4). Use 2 for iPad, 3 for both.
 application/targeted_device_family=1
 ; CFBundleSignature — the legacy 4-char creator code, NOT a signing identity.
