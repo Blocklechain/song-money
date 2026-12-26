@@ -1,0 +1,50 @@
+{
+  "$comment": [
+    "Health / uptime check definitions for song.money Rhythm (SPEC §21 phase-7 monitoring).",
+    "Vendor-neutral: feed these into whatever synthetic-check provider the owner uses",
+    "(BetterStack / UptimeRobot / Pingdom / a k8s probe). Hosts are placeholders —",
+    "substitute the production domains at deploy time. No secrets here."
+  ],
+  "probes": [
+    {
+      "name": "api-liveness",
+      "url": "https://api.<DOMAIN>/health/live",
+      "method": "GET",
+      "interval_seconds": 30,
+      "timeout_seconds": 5,
+      "expect_status": 200,
+      "purpose": "Process is up and the event loop can answer. Restart target on sustained failure."
+    },
+    {
+      "name": "api-readiness",
+      "url": "https://api.<DOMAIN>/health/ready",
+      "method": "GET",
+      "interval_seconds": 30,
+      "timeout_seconds": 5,
+      "expect_status": 200,
+      "purpose": "Hard dependencies (Postgres) reachable. 503 => pull instance out of rotation; page if all instances 503."
+    },
+    {
+      "name": "portal-uptime",
+      "url": "https://portal.<DOMAIN>/",
+      "method": "GET",
+      "interval_seconds": 60,
+      "timeout_seconds": 10,
+      "expect_status": 200,
+      "purpose": "Artist portal (Next.js) is serving."
+    },
+    {
+      "name": "leaderboards-uptime",
+      "url": "https://leaderboards.<DOMAIN>/",
+      "method": "GET",
+      "interval_seconds": 60,
+      "timeout_seconds": 10,
+      "expect_status": 200,
+      "purpose": "Public leaderboard website is serving."
+    }
+  ],
+  "metrics_endpoint": {
+    "url": "https://api.<DOMAIN>/health/metrics",
+    "note": "In-process snapshot (JSON, or ?format=prometheus). Guard with METRICS_TOKEN and/or a network ACL — do NOT expose publicly. See prometheus.scrape.example.yml."
+  }
+}

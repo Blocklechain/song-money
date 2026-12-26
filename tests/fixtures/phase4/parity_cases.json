@@ -1,0 +1,100 @@
+{
+  "description": "CANONICAL cross-language SCORE-PARITY fixture (SPEC §16, §23; docs/SCORING.md, docs/LEADERBOARDS.md). ONE chart + several recorded input-event streams. The SAME stream is fed to BOTH the Godot ScoreKeeper+Judge (apps/game, via tests/parity_harness.gd and apps/game/tests/score_parity_test.gd) AND the server recompute (services/api/src/modules/scores/recompute.ts, via services/api/test/phase4/recompute_runner.ts). Both implementations MUST produce `expected` exactly. `expected` values are hand-derived from docs/SCORING.md (not copied from either implementation), so agreement proves independent correctness, which is what makes a ranked score reproducible and 'appear consistently' everywhere (SPEC §21 Phase-4 acceptance). The chart is byte-valid: content_hash is the real sha-256 over the canonical serialization (packages/contracts/src/canonical.ts), so the Godot ChartLoader and the contracts Chart schema both accept it.",
+  "chart": {
+    "chart_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "song_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "difficulty": "medium",
+    "algorithm_version": "1.0.0",
+    "chart_version": 1,
+    "audio_duration_ms": 10000,
+    "offset_ms": 0,
+    "lanes": 4,
+    "notes": [
+      { "t_ms": 500, "lane": 0, "kind": "tap" },
+      { "t_ms": 1000, "lane": 1, "kind": "tap" },
+      { "t_ms": 1500, "lane": 2, "kind": "tap" },
+      { "t_ms": 2000, "lane": 0, "kind": "tap" },
+      { "t_ms": 2500, "lane": 1, "kind": "tap" },
+      { "t_ms": 3000, "lane": 3, "kind": "tap" }
+    ],
+    "max_score": 1000000,
+    "note_count": 6,
+    "content_hash": "e31884df6f5b029a706af509e5fc26c1b6eaa0ff321de6d08e91a36fdf1c1693"
+  },
+  "cases": [
+    {
+      "name": "mixed_perfect_great_good_miss",
+      "rationale": "Every judgment class + a combo break + an auto-miss (note 4 never tapped). Derivation (docs/SCORING.md): n1 err0=Perfect, n2 err30=Great, n3 err80=Good, n4 unhit=Miss, n5 err0=Perfect, n6 err0=Perfect. acc_sum=1.0+0.8+0.5+0+1.0+1.0=4.3; runs = [3]^2 + [2]^2 => sum_sq=13; N=6. score=round(1e6*(0.9*(4.3/6)+0.1*(13/36)))=681111. final accuracy=4.3/6=0.716667 -> C.",
+      "input_events": [
+        { "lane": 0, "t_ms": 500 },
+        { "lane": 1, "t_ms": 1030 },
+        { "lane": 2, "t_ms": 1580 },
+        { "lane": 1, "t_ms": 2500 },
+        { "lane": 3, "t_ms": 3000 }
+      ],
+      "expected": {
+        "score": 681111,
+        "accuracy": 0.7166666666666667,
+        "grade": "C",
+        "max_combo": 3,
+        "full_combo": false,
+        "perfect_play": false,
+        "judgments": { "perfect": 3, "great": 1, "good": 1, "miss": 1 }
+      }
+    },
+    {
+      "name": "all_perfect_full_combo",
+      "rationale": "Every note tapped dead-on. A flawless full-combo earns exactly max_score (ACC_WEIGHT+COMBO_WEIGHT=1.0) and is grade S + perfect_play.",
+      "input_events": [
+        { "lane": 0, "t_ms": 500 },
+        { "lane": 1, "t_ms": 1000 },
+        { "lane": 2, "t_ms": 1500 },
+        { "lane": 0, "t_ms": 2000 },
+        { "lane": 1, "t_ms": 2500 },
+        { "lane": 3, "t_ms": 3000 }
+      ],
+      "expected": {
+        "score": 1000000,
+        "accuracy": 1.0,
+        "grade": "S",
+        "max_combo": 6,
+        "full_combo": true,
+        "perfect_play": true,
+        "judgments": { "perfect": 6, "great": 0, "good": 0, "miss": 0 }
+      }
+    },
+    {
+      "name": "pathological_combo_runs",
+      "rationale": "PATHOLOGICAL COMBO (SPEC §16 parity): the score depends on the ORDER judgments are folded because combo is a sum-of-squares of run lengths. Hit n0, miss n1, hit n2, hit n3, miss n4, hit n5 → three runs [1,2,1] broken by two auto-misses. Derivation (docs/SCORING.md, CANONICAL resolution-time order): n0 P@500, n1 miss@1140, n2 P@1500, n3 P@2000, n4 miss@2640, n5 P@3000. acc_sum=1+0+1+1+0+1=4.0; runs=[1]^2+[2]^2+[1]^2 => sum_sq=6; N=6. score=round(1e6*(0.9*(4/6)+0.1*(6/36)))=616667. final accuracy=4/6=0.666667 -> D; max_combo=2. The client (ScoreParityReplay) and the server recompute BOTH fold in this resolution-time order, so the sum-of-squares combo term is identical and no false score_mismatch can fire.",
+      "input_events": [
+        { "lane": 0, "t_ms": 500 },
+        { "lane": 2, "t_ms": 1500 },
+        { "lane": 0, "t_ms": 2000 },
+        { "lane": 3, "t_ms": 3000 }
+      ],
+      "expected": {
+        "score": 616667,
+        "accuracy": 0.6666666666666666,
+        "grade": "D",
+        "max_combo": 2,
+        "full_combo": false,
+        "perfect_play": false,
+        "judgments": { "perfect": 4, "great": 0, "good": 0, "miss": 2 }
+      }
+    },
+    {
+      "name": "no_taps_all_miss",
+      "rationale": "No input at all: every note auto-misses at t_ms+140. score 0, accuracy 0 (6 judged, all miss) -> D; no combo; not a full combo.",
+      "input_events": [],
+      "expected": {
+        "score": 0,
+        "accuracy": 0.0,
+        "grade": "D",
+        "max_combo": 0,
+        "full_combo": false,
+        "perfect_play": false,
+        "judgments": { "perfect": 0, "great": 0, "good": 0, "miss": 6 }
+      }
+    }
+  ]
+}

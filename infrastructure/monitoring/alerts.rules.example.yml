@@ -1,0 +1,68 @@
+# =============================================================================
+# alerts.rules.example.yml — alerting rules for the song.money Rhythm API
+# =============================================================================
+# TEMPLATE (SPEC §21 phase-7 monitoring; §16/§18/§20 signals). Load from the
+# Prometheus scrape config. Thresholds are starting points — the owner tunes
+# them against real traffic. Alert ROUTING (PagerDuty / Slack / email) is GATED:
+# the destination + keys live in Alertmanager config in the host secret store,
+# never here.
+#
+# WHAT EXISTS TODAY vs FOLLOW-UP:
+#   * The http_* rules below fire as soon as the optional metricsMiddleware is
+#     wired into the API bootstrap (one line — see docs/OBSERVABILITY.md). That
+#     wiring is a rootLevelNeed owned by the integration lead.
+#   * The product/SLO rules (queue depth/age, flag rate, IAP failures, R2 errors)
+#     are COMMENTED: they need the owning modules to emit those series through the
+#     metrics seam (metrics().gauge/observe/increment). Documented as a
+#     rootLevelNeed; uncomment each once its series is emitted.
+# =============================================================================
+groups:
+  - name: api-availability
+    rules:
+      - alert: ApiHighErrorRate
+        # 5xx share of requests over 5m exceeds 2%.
+        expr: >
+          sum(rate(http_requests_total{status="5xx"}[5m]))
+          / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "API 5xx rate >2% for 5m"
+          runbook: "Check /health/ready on each instance; inspect error-reporter output; recent deploy?"
+
+      - alert: ApiLatencyP95High
+        # p95 request latency (ms) above SLO for 10m.
+        expr: max(http_request_duration_ms{quantile="0.95"}) > 800
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "API p95 latency >800ms for 10m"
+
+      - alert: ApiReadinessFailing
+        # Synthetic readiness probe (from the uptime provider) down.
+        expr: probe_success{instance=~".*/health/ready"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "API readiness probe failing — dependency (Postgres) unreachable"
+
+  # --- product / SLO signals (ENABLE once the modules emit these series) ------
+  # - name: api-product
+  #   rules:
+  #     - alert: ProcessingQueueBacklog          # SPEC §18 — queue depth/age
+  #       expr: processing_jobs_pending > 50 or processing_oldest_pending_seconds > 1800
+  #       for: 10m
+  #       labels: { severity: ticket }
+  #     - alert: ProcessingFailureRateHigh        # SPEC §18 — failed-job rate
+  #       expr: sum(rate(processing_jobs_failed_total[15m])) / clamp_min(sum(rate(processing_jobs_total[15m])),1) > 0.1
+  #       for: 15m
+  #     - alert: ScoreFlagRateHigh                # SPEC §16 — anti-abuse signal
+  #       expr: sum(rate(score_submissions_flagged_total[15m])) / clamp_min(sum(rate(score_submissions_total[15m])),1) > 0.3
+  #       for: 15m
+  #     - alert: IapVerificationFailures          # SPEC §10 — purchase integrity
+  #       expr: sum(rate(iap_verification_failed_total[15m])) > 0
+  #       for: 5m
+  #       labels: { severity: page }
+  #     - alert: R2ErrorRateHigh                  # SPEC §20 — storage health
+  #       expr: sum(rate(r2_requests_failed_total[10m])) / clamp_min(sum(rate(r2_requests_total[10m])),1) > 0.05
+  #       for: 10m

@@ -1,0 +1,77 @@
+# =============================================================================
+# song.money Rhythm — local development stack (devx; SPEC §24)
+# =============================================================================
+# Production-like local backing services:
+#   * postgres : Postgres 16 for the schema + processing_jobs queue
+#   * minio    : S3-compatible object store standing in for Cloudflare R2
+#                (the "R2 local-dev adapter"). The API and chart-worker talk to
+#                it with the SAME S3 API they use against real R2 — only the
+#                endpoint/credentials differ (set in infrastructure/.env.local).
+#   * minio-setup : one-shot job that creates the dev bucket.
+#
+# This is the PREFERRED local path when Docker is running. If Docker is not
+# available, scripts/setup.sh falls back to a local Homebrew Postgres plus the
+# filesystem R2 adapter (infrastructure/storage/local_r2_adapter.py) — see
+# docs/LOCAL_DEV.md. Nothing here is production configuration; credentials are
+# well-known dev values and are NOT secrets.
+#
+#   docker compose -f infrastructure/docker-compose.yml up -d
+# =============================================================================
+
+name: songmoney-rhythm-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: songmoney_rhythm_pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: songmoney_rhythm_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d songmoney_rhythm_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: songmoney_rhythm_minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: songmoney_dev
+      MINIO_ROOT_PASSWORD: songmoney_dev_secret
+    ports:
+      - "9000:9000"   # S3 API  (R2_ENDPOINT=http://localhost:9000)
+      - "9001:9001"   # web console
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: create the dev bucket so the worker/API can PUT immediately.
+  minio-setup:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    container_name: songmoney_rhythm_minio_setup
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 songmoney_dev songmoney_dev_secret; do sleep 1; done;
+      mc mb --ignore-existing local/songmoney-rhythm-dev;
+      mc anonymous set none local/songmoney-rhythm-dev;
+      echo 'bucket songmoney-rhythm-dev ready';
+      "
+    restart: "no"
+
+volumes:
+  pgdata:
+  miniodata:

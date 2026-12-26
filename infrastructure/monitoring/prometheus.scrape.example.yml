@@ -1,0 +1,34 @@
+# =============================================================================
+# prometheus.scrape.example.yml — scrape config for the API metrics endpoint
+# =============================================================================
+# TEMPLATE (SPEC §21 phase-7 monitoring). The API exposes an in-process snapshot
+# at GET /health/metrics?format=prometheus (observability/metrics.ts). Point a
+# Prometheus-compatible scraper at it. Substitute <DOMAIN> + the bearer token;
+# no secrets committed — the token comes from the host secret store (METRICS_TOKEN).
+#
+# NOTE: the in-process sink resets on restart and holds a bounded sample window
+# (it is the labelled dev/standalone collector). For a durable store, scrape into
+# Prometheus/Grafana Cloud/etc. and alert there (see alerts.rules.example.yml).
+# =============================================================================
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: songmoney-api
+    metrics_path: /health/metrics
+    params:
+      format: ["prometheus"]
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials: "<METRICS_TOKEN>" # from host secret store, never committed
+    static_configs:
+      - targets:
+          - "api.<DOMAIN>:443"
+        labels:
+          service: api
+          env: production
+
+rule_files:
+  - alerts.rules.example.yml
