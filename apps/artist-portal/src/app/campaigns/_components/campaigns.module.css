@@ -1,0 +1,226 @@
+/*
+ * PORTAL CAMPAIGNS — scoped styles (CSS module, local to this feature folder).
+ * Reuses the scaffold design tokens (globals.css :root custom properties) for a
+ * consistent look; never edits the shared stylesheet.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.headerActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  margin: 0 0 6px;
+}
+
+/* ── Status chips ──────────────────────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.chip::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.chip--neutral { color: var(--text-faint); }
+.chip--info { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
+.chip--success { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.chip--warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+
+/* ── Guided steps (quick maker) ────────────────────────────────────────── */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stepHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex: none;
+}
+.stepTitle { margin: 0; font-size: 1.05rem; }
+.stepHint { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+
+/* ── Song picker + tracklist ───────────────────────────────────────────── */
+.songList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 340px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.songRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.songRow:hover { background: var(--surface-2); }
+.songRowSelected {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.songMeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.songTitle { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songSub { font-size: 0.8rem; color: var(--text-faint); }
+.songPos {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.trackMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.trackControls { display: flex; align-items: center; gap: 6px; }
+.orderBtns { display: inline-flex; flex-direction: column; gap: 2px; }
+
+/* ── Visualizer picker + preview ───────────────────────────────────────── */
+.vizGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.palette { display: flex; gap: 12px; flex-wrap: wrap; }
+.swatch { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-dim); }
+.swatch input[type="color"] {
+  width: 48px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 90px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.previewBar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  min-width: 3px;
+}
+
+/* ── Cost summary ──────────────────────────────────────────────────────── */
+.cost {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.costRow { display: flex; justify-content: space-between; gap: 12px; }
+.costValue { font-weight: 700; color: var(--text); }
+.costNote { color: var(--text-dim); font-size: 0.88rem; }
+
+/* ── Generic layout helpers ────────────────────────────────────────────── */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.muted { color: var(--text-dim); }
+.goalRow { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.notice {
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+.inlineCheck { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.cardList { display: flex; flex-direction: column; gap: 12px; }
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  color: inherit;
+}
+.listRow:hover { border-color: var(--border-strong); }
+.listMain { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.listTitle { font-weight: 700; font-size: 1.05rem; }
+.listSub { color: var(--text-faint); font-size: 0.85rem; }
+.featuredTag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--magenta);
+  text-transform: uppercase;
+}
