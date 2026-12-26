@@ -31,6 +31,7 @@ var _chests: Array = []
 var _tile_nodes: Array = []        # MeshInstance3D per tile, indexed by position
 var _avatar: Node3D = null
 var _camera: Camera3D = null
+var _path: MeshInstance3D = null
 var _move_nonce: int = 0
 var _busy := false
 var _pending_reward_msg: String = ""   # set by _resolve_pending_gig, shown post-build
@@ -62,6 +63,7 @@ func build_from(city: TourModels.City, board: TourModels.Board, energy: TourMode
 	_energy = energy
 	_clear_tiles()
 	var count: int = maxi(1, city.tile_count())
+	_build_path(count)
 	for i in range(count):
 		var tile := city.tile_at(i)
 		var node := _make_tile(i, count, tile.type)
@@ -71,15 +73,55 @@ func build_from(city: TourModels.City, board: TourModels.Board, energy: TourMode
 	_place_avatar(board.position, false)
 	_update_hud()
 
+# A glowing neon ring threading the tiles so the loop reads as a board path.
+func _build_path(count: int) -> void:
+	_drop_node(_path)
+	_path = MeshInstance3D.new()
+	_path.name = "BoardPath"
+	var torus := TorusMesh.new()
+	torus.inner_radius = TILE_RADIUS - 0.12
+	torus.outer_radius = TILE_RADIUS + 0.12
+	_path.mesh = torus
+	_path.position = Vector3(0, -0.25, 0)
+	var mat := StandardMaterial3D.new()
+	var accent := _theme_color("accent", Color("#ec4899"))
+	mat.albedo_color = accent
+	mat.emission_enabled = true
+	mat.emission = accent
+	mat.emission_energy_multiplier = 1.2
+	_path.material_override = mat
+	add_child(_path)
+
+func _theme_color(key: String, fallback: Color) -> Color:
+	if _city != null:
+		var pal: Dictionary = _city.theme.get("palette", {})
+		if pal.has(key):
+			return Color(String(pal[key]))
+	return fallback
+
+# Free a child now (detached: queue_free never processes without a tree).
+func _drop_node(n: Node) -> void:
+	if n == null or not is_instance_valid(n):
+		return
+	if is_inside_tree():
+		n.queue_free()
+	else:
+		remove_child(n)
+		n.free()
+
 func _clear_tiles() -> void:
 	for n in _tile_nodes:
-		if is_instance_valid(n):
-			n.queue_free()
+		_drop_node(n)
 	_tile_nodes.clear()
 
 func _tile_position(index: int, count: int) -> Vector3:
 	var ang := (float(index) / float(count)) * TAU
 	return Vector3(cos(ang) * TILE_RADIUS, 0.0, sin(ang) * TILE_RADIUS)
+
+const TILE_ICONS := {
+	"start": "START", "venue": "GIG", "rep": "REP", "chest": "CHEST",
+	"event": "EVENT", "fork": "FORK", "headliner": "BOSS", "unknown": "?",
+}
 
 func _make_tile(index: int, count: int, type: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -92,11 +134,30 @@ func _make_tile(index: int, count: int, type: String) -> MeshInstance3D:
 	mi.position = _tile_position(index, count)
 	var mat := StandardMaterial3D.new()
 	var col: Color = TILE_COLORS.get(type, TILE_COLORS["unknown"])
-	mat.albedo_color = col
+	mat.albedo_color = col.darkened(0.15)
+	mat.metallic = 0.5
+	mat.roughness = 0.25
 	mat.emission_enabled = true
 	mat.emission = col
-	mat.emission_energy_multiplier = 1.4 if type == "headliner" else 0.6
+	mat.emission_energy_multiplier = 1.6 if type == "headliner" else 0.7
 	mi.material_override = mat
+
+	# A billboarded type label floating over the tile.
+	var label := Label3D.new()
+	label.text = TILE_ICONS.get(type, "?")
+	label.font_size = 48
+	label.pixel_size = 0.006
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = col.lightened(0.4)
+	label.outline_size = 8
+	label.position = Vector3(0, 0.7, 0)
+	mi.add_child(label)
+
+	# Chests + the headliner pulse to draw the eye (in-tree only).
+	if (type == "headliner" or type == "chest") and is_inside_tree():
+		var tw := create_tween().set_loops()
+		tw.tween_property(mi, "scale", Vector3.ONE * 1.12, 0.6).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(mi, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_SINE)
 	return mi
 
 func _ensure_avatar() -> void:
@@ -109,14 +170,28 @@ func _ensure_avatar() -> void:
 	mesh.radius = 0.45
 	mesh.height = 0.9
 	mi.mesh = mesh
+	var token := _theme_color("secondary", Color("#06b6d4"))
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#ffffff")
+	mat.metallic = 0.7
+	mat.roughness = 0.1
 	mat.emission_enabled = true
-	mat.emission = Color("#06b6d4")
-	mat.emission_energy_multiplier = 1.6
+	mat.emission = token
+	mat.emission_energy_multiplier = 2.0
 	mi.material_override = mat
 	_avatar.add_child(mi)
+	# Its own light so the token lights the tile it stands on.
+	var lamp := OmniLight3D.new()
+	lamp.light_color = token
+	lamp.light_energy = 2.2
+	lamp.omni_range = 5.0
+	_avatar.add_child(lamp)
 	add_child(_avatar)
+	# Gentle hover bob (in-tree only).
+	if is_inside_tree():
+		var tw := create_tween().set_loops()
+		tw.tween_property(mi, "position", Vector3(0, 0.18, 0), 1.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(mi, "position", Vector3.ZERO, 1.0).set_trans(Tween.TRANS_SINE)
 
 func _place_avatar(position_index: int, animate: bool) -> void:
 	if _avatar == null or _tile_nodes.is_empty():
@@ -135,28 +210,91 @@ func _build_environment() -> void:
 	cam.position = Vector3(0, 11, 12)
 	cam.rotation_degrees = Vector3(-42, 0, 0)
 	cam.fov = 55.0
+	cam.attributes = CameraAttributesPractical.new()
 	add_child(cam)
 	_camera = cam
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -30, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.7
+	sun.light_color = Color("#c9b6ff")
 	add_child(sun)
 
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
 	var bg := Color("#0b0121")
+	var accent := Color("#ec4899")
 	if _city != null:
 		var pal: Dictionary = _city.theme.get("palette", {})
 		if pal.has("bg"):
 			bg = Color(String(pal["bg"]))
-	env.background_color = bg
-	env.ambient_light_color = Color("#3b2a66")
-	env.ambient_light_energy = 0.6
+		if pal.has("accent"):
+			accent = Color(String(pal["accent"]))
+
+	var env := Environment.new()
+	# Neon synthwave sky: a vertical gradient from deep space to a horizon glow.
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = bg.darkened(0.3)
+	sky_mat.sky_horizon_color = accent.darkened(0.35)
+	sky_mat.ground_bottom_color = bg.darkened(0.5)
+	sky_mat.ground_horizon_color = accent.darkened(0.5)
+	sky_mat.sun_angle_max = 30.0
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.5
+	# Bloom makes every emissive neon surface actually glow.
 	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.25
+	env.glow_hdr_threshold = 0.85
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Distance fog sinks the far tiles into the horizon haze.
+	env.fog_enabled = true
+	env.fog_light_color = accent.darkened(0.2)
+	env.fog_density = 0.02
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+
+	_build_floor(bg, accent)
+
+# A dark reflective floor with an emissive neon grid — the signature synthwave
+# plane the board sits on.
+func _build_floor(bg: Color, accent: Color) -> void:
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.name = "NeonFloor"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(60, 60)
+	floor_mi.mesh = plane
+	floor_mi.position = Vector3(0, -0.6, 0)
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert;
+uniform vec3 grid_color : source_color = vec3(0.92, 0.22, 0.6);
+uniform vec3 base_color : source_color = vec3(0.04, 0.0, 0.1);
+uniform float cells = 24.0;
+uniform float line_w = 0.015;
+void fragment() {
+	vec2 g = fract(UV * cells);
+	float l = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+	float line = 1.0 - smoothstep(0.0, line_w, l);
+	// fade the grid out toward the edges so it melts into the fog
+	float r = distance(UV, vec2(0.5)) * 2.0;
+	float fade = clamp(1.0 - r, 0.0, 1.0);
+	ALBEDO = base_color;
+	EMISSION = grid_color * line * fade * 1.4;
+	ROUGHNESS = 0.3;
+	METALLIC = 0.6;
+}
+"""
+	sm.shader = sh
+	sm.set_shader_parameter("grid_color", Vector3(accent.r, accent.g, accent.b))
+	sm.set_shader_parameter("base_color", Vector3(bg.r, bg.g, bg.b))
+	floor_mi.material_override = sm
+	add_child(floor_mi)
 
 # ---------------------------------------------------------------------------
 # HUD
