@@ -1,0 +1,41 @@
+# Node
+node_modules/
+.next/
+dist/
+build/
+*.log
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Godot (client/ legacy + apps/game/ the Phase-1+ game)
+client/.godot/
+client/android/
+client/export_presets.cfg.local
+apps/game/.godot/
+apps/game/android/
+apps/game/export_presets.cfg
+apps/game/export_presets.cfg.local
+*.translation
+
+# macOS / iOS
+.DS_Store
+client/ios/.build/
+apps/game/ios/.build/
+*.xcarchive
+*.ipa
+
+# Secrets / local
+.supabase/
+secrets/
+# Dev local-fs R2 data (uploaded master audio etc. — must never be committed)
+.localdev/
+*.p8
+*.mobileprovision
+*.p12

@@ -1,0 +1,30 @@
+{
+  "name": "songmoney-rhythm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "song.money Rhythm — artist-powered mobile rhythm gaming platform (monorepo)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "workspaces": [
+    "packages/contracts",
+    "packages/shared",
+    "packages/ui",
+    "services/api",
+    "apps/game",
+    "apps/artist-portal",
+    "apps/leaderboards"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "dev:api": "npm run dev --workspace services/api",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2"
+  }
+}
