@@ -283,9 +283,11 @@ begin
     select id into v_start from public.tour_board_templates
       where active order by tier asc, created_at asc limit 1;
     if v_start is not null then
+      -- 28-bit seed: deterministic per (user, city) and small enough to be an
+      -- EXACT JS integer, so client and server compute identical board rolls.
       insert into public.tour_board_state (user_id, city_id, rng_seed)
         values (p_user_id, v_start,
-                ('x' || substr(md5(p_user_id::text || v_start), 1, 15))::bit(60)::bigint)
+                ('x' || substr(md5(p_user_id::text || v_start), 1, 7))::bit(28)::bigint)
       on conflict (user_id) do nothing;
     end if;
   end if;
