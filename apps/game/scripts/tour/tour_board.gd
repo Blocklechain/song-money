@@ -356,6 +356,11 @@ func _build_hud() -> void:
 	social_btn.custom_minimum_size = Vector2(200, 90)
 	social_btn.pressed.connect(func(): GameFlow.to_state(GameFlow.State.TOUR_SOCIAL))
 	bottom.add_child(social_btn)
+	var home_btn := Button.new()
+	home_btn.text = "◂ Menu"
+	home_btn.custom_minimum_size = Vector2(160, 90)
+	home_btn.pressed.connect(func(): GameFlow.to_state(GameFlow.State.SONG_SELECT))
+	bottom.add_child(home_btn)
 	root.add_child(bottom)
 
 	_status_label = Label.new()

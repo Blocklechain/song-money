@@ -38,6 +38,20 @@ func choose(difficulty: String) -> void:
 	GameFlow.pending_difficulty = difficulty
 	GameFlow.to_state(GameFlow.State.PLAYING)
 
+# Navigate to a top-level destination (World Tour, song browser…). Public so a
+# headless smoke test can exercise it without a rendered button.
+func go(state: int) -> void:
+	GameFlow.to_state(state)
+
+func _nav_button(text: String, color: Color, state: int) -> Button:
+	var b := _difficulty_button(text, Difficulty.EASY, color)
+	# Rewire: the shared button builder connects to choose(); replace it with a
+	# navigation handler to the given destination state.
+	for conn in b.pressed.get_connections():
+		b.pressed.disconnect(conn["callable"])
+	b.pressed.connect(func(): go(state))
+	return b
+
 # ---------------------------------------------------------------------------
 func _build_ui() -> void:
 	var bg := ColorRect.new()
@@ -59,6 +73,13 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 40)
 	margin.add_child(col)
 
+	# Brand + the headline entry point: the World Tour board meta. The quick-play
+	# song/difficulty picker lives below it.
+	col.add_child(_label("song.money", 60, C_MAGENTA, true))
+	col.add_child(_nav_button("▶  WORLD TOUR", C_MAGENTA, GameFlow.State.TOUR))
+	col.add_child(_nav_button("Browse Songs", C_CYAN, GameFlow.State.DISCOVER))
+
+	col.add_child(_label("— or quick play —", 26, C_MUTED, true))
 	col.add_child(_label("SELECT SONG", 36, C_CYAN, true))
 	col.add_child(_song_card())
 	col.add_child(_label("CHOOSE DIFFICULTY", 30, C_MUTED, true))

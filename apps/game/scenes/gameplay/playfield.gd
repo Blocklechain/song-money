@@ -196,7 +196,13 @@ func _on_calibration_changed(_config: GameConfig) -> void:
 func _build_layout() -> void:
 	# Dim lane backdrop so bright notes stay readable even if a visualizer draws
 	# behind this scene (SPEC §2). Kept translucent so the visualizer still shows.
+	# NOTE: every ColorRect here is purely decorative and MUST NOT eat input.
+	# ColorRect (a Control) defaults to mouse_filter=STOP, which would consume
+	# touches over the lanes before LaneInput's _unhandled_input ever runs — the
+	# "taps don't work" bug. An IGNORE on the playfield root does NOT propagate to
+	# children, so each visual node sets IGNORE explicitly.
 	var panel := ColorRect.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.color = Color(0.03, 0.03, 0.07, 0.55)
 	panel.position = Vector2(LANE_MARGIN, 0)
 	panel.size = Vector2(LANE_AREA_W, DESIGN_H)
@@ -205,6 +211,7 @@ func _build_layout() -> void:
 	# Per-lane subtle columns + separators.
 	for i in LANE_COUNT:
 		var col := ColorRect.new()
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tint: Color = LANE_COLORS[i]
 		col.color = Color(tint.r, tint.g, tint.b, 0.05)
 		col.position = Vector2(_lane_left_x(i), 0)
@@ -212,6 +219,7 @@ func _build_layout() -> void:
 		add_child(col)
 	for i in range(LANE_COUNT + 1):
 		var sep := ColorRect.new()
+		sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sep.color = Color(1, 1, 1, 0.10)
 		sep.position = Vector2(LANE_MARGIN + LANE_W * i - 1.0, 0)
 		sep.size = Vector2(2.0, DESIGN_H)
@@ -221,6 +229,7 @@ func _build_layout() -> void:
 	_lane_flash.clear()
 	for i in LANE_COUNT:
 		var flash := ColorRect.new()
+		flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flash.color = LANE_COLORS[i]
 		flash.modulate = Color(1, 1, 1, 0.0)
 		flash.position = Vector2(_lane_left_x(i) + 4.0, JUDGE_Y - 70.0)
@@ -230,6 +239,7 @@ func _build_layout() -> void:
 
 	# The judgment line itself — a bright, unmistakable bar (SPEC §4 clear line).
 	_judge_line = ColorRect.new()
+	_judge_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_judge_line.color = Color(1, 1, 1, 0.92)
 	_judge_line.position = Vector2(LANE_MARGIN, JUDGE_Y - 4.0)
 	_judge_line.size = Vector2(LANE_AREA_W, 8.0)
