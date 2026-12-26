@@ -11,7 +11,7 @@ config/name="song.money Rhythm"
 config/description="Mobile-first four-lane touch rhythm game. Artist-powered catalog, auto-generated charts."
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 
