@@ -32,6 +32,7 @@ var _tile_nodes: Array = []        # MeshInstance3D per tile, indexed by positio
 var _avatar: Node3D = null
 var _camera: Camera3D = null
 var _path: MeshInstance3D = null
+var _audio: TourAudio = null
 var _move_nonce: int = 0
 var _busy := false
 var _pending_reward_msg: String = ""   # set by _resolve_pending_gig, shown post-build
@@ -48,9 +49,15 @@ var _travel_btn: Button = null
 var _status_label: Label = null
 
 func _ready() -> void:
+	_audio = TourAudio.new()
+	add_child(_audio)
 	_build_environment()
 	_build_hud()
 	_refresh()
+
+func _sfx(event: String) -> void:
+	if _audio != null:
+		_audio.play(event)
 
 # ---------------------------------------------------------------------------
 # Build (pure-ish: no tree, no network — safe to call from a headless test)
@@ -421,10 +428,12 @@ func _on_roll() -> void:
 		return
 	_busy = true
 	_update_hud()
+	_sfx("move")
 	_move_nonce += 1
 	var res := await Api.tour_move(_move_nonce, 1.0)
 	_busy = false
 	if not res.ok:
+		_sfx("error")
 		_set_status("Out of Encores — they recharge over time.")
 		_update_hud()
 		return
@@ -432,6 +441,7 @@ func _on_roll() -> void:
 	_board.position = pos
 	_energy = TourModels.Energy.parse(DtoUtil.obj(res.data, "energy"))
 	_place_avatar(pos, true)
+	_sfx("land")
 	var landed := _city.tile_at(pos).type
 	_set_status("Landed on %s" % landed)
 	_update_hud()
@@ -506,8 +516,10 @@ func _on_travel() -> void:
 	var res := await Api.tour_travel()
 	_busy = false
 	if not res.ok:
+		_sfx("error")
 		_set_status("Beat the headliner before you travel.")
 		return
+	_sfx("travel")
 	_pending_reward_msg = "On the road to a new city!"
 	_refresh()
 
@@ -524,8 +536,10 @@ func _resolve_pending_gig() -> void:
 		var reward: Dictionary = DtoUtil.obj(res.data, "reward")
 		var rep := DtoUtil.i(reward, "rep", 0)
 		var cleared := bool(reward.get("is_headliner", false))
+		_sfx("gig_win")
 		_pending_reward_msg = "Gig cleared! +%d Rep" % rep
 		if String(res.data.get("chest_id", "")) != "":
+			_sfx("chest")
 			_pending_reward_msg += " · chest earned"
 		if cleared:
 			_pending_reward_msg += " · HEADLINER DOWN — you can travel!"
