@@ -1,0 +1,11 @@
+# song.money Rhythm chart-worker runtime dependencies (SPEC §6, §18).
+# Pinned-ish lower bounds; the lockfile/venv is created locally (see docs).
+librosa>=0.10.2
+numpy>=1.26,<2.0
+soundfile>=0.12.1
+boto3>=1.35.0
+psycopg[binary]>=3.2.0
+pydantic>=2.9.0
+
+# ffmpeg is a SYSTEM binary (not a pip package) — install via your OS package
+# manager (e.g. `brew install ffmpeg`). Its path is configured by FFMPEG_PATH.

@@ -1,0 +1,45 @@
+[project]
+name = "songmoney-chart-worker"
+version = "0.1.0"
+description = "song.money Rhythm — audio analysis + automatic chart generation + processing job pipeline (SPEC §6, §18)"
+requires-python = ">=3.12"
+license = { text = "UNLICENSED" }
+dependencies = [
+    "librosa>=0.10.2",
+    "numpy>=1.26,<2.0",
+    "soundfile>=0.12.1",
+    "boto3>=1.35.0",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "mypy>=1.13.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+chart-worker = "chart_worker.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Ship the whole package tree (chart_worker + analysis/generate/pipeline
+# subpackages) but never the in-tree test packages. The previous explicit
+# ``packages = ["chart_worker"]`` dropped every subpackage from a wheel, so
+# analysis/generate/pipeline would not install.
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["chart_worker*"]
+exclude = ["*.tests", "*.tests.*", "*._tests", "*._tests.*", "tests*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true

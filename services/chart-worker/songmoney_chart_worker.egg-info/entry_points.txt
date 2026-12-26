@@ -1,0 +1,2 @@
+[console_scripts]
+chart-worker = chart_worker.cli:main
