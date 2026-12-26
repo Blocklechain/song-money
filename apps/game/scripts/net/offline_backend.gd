@@ -27,11 +27,25 @@ var _upload_free: int = FREE_UPLOAD_GRANT
 var _unlocked: Dictionary = {}   # song_id -> source string
 var _fixtures: Dictionary = {}   # path-key -> parsed JSON (lazy cache)
 
+# World Tour offline board (FIXTURE stand-in for migration 0011 + the tour API).
+# Lets the board play fully in dev / headless with no server. Not time-accurate
+# (energy does not regen on a clock here) — honest FIXTURE behavior.
+var _tour_board: Dictionary = {}
+var _tour_energy: Dictionary = {}
+var _tour_chests: Array = []      # [{id,tier,city_id,source,opened}]
+var _tour_chest_seq: int = 0
+var _tour_moves_seen: Dictionary = {}   # nonce -> result (idempotency)
+
 # Restore the pristine signup-grant state (used by tests between cases).
 func reset() -> void:
 	_unlock_free = FREE_UNLOCK_GRANT
 	_upload_free = FREE_UPLOAD_GRANT
 	_unlocked.clear()
+	_tour_board.clear()
+	_tour_energy.clear()
+	_tour_chests.clear()
+	_tour_chest_seq = 0
+	_tour_moves_seen.clear()
 
 # ---------------------------------------------------------------------------
 # Fixture loading
@@ -213,3 +227,146 @@ func _overlay_unlock(song: Dictionary) -> void:
 	if _unlocked.has(sid):
 		song["unlock"]["unlocked"] = true
 		song["unlock"]["source"] = _unlocked[sid]
+
+# ===========================================================================
+# World Tour offline board (FIXTURE). Mirrors migration 0011's Synthwave City
+# and the tour API shapes closely enough for dev + headless play.
+# ===========================================================================
+
+const _TOUR_TILES := [
+	{"type": "start"},
+	{"type": "venue"}, {"type": "rep", "amount": 5},
+	{"type": "venue"}, {"type": "chest", "tier": "common"},
+	{"type": "venue"}, {"type": "event", "effect": "rep_x2"},
+	{"type": "venue"}, {"type": "rep", "amount": 10},
+	{"type": "fork"},
+	{"type": "venue"}, {"type": "chest", "tier": "rare"},
+	{"type": "venue"}, {"type": "headliner", "difficulty": "hard"},
+]
+const _TOUR_MILESTONES := [
+	{"index": 1, "rep": 30, "tier": "common"},
+	{"index": 2, "rep": 70, "tier": "rare"},
+	{"index": 3, "rep": 100, "tier": "epic"},
+]
+const _TOUR_CHEST_ODDS := {
+	"common": {"encores": [1, 2, 3], "unlock_token_pct": 10},
+	"rare": {"encores": [3, 4, 5], "unlock_token_pct": 30},
+	"epic": {"encores": [5, 8, 10], "unlock_token_pct": 60},
+	"headliner": {"encores": [8, 12, 16], "unlock_token_pct": 80},
+}
+
+func _tour_city_dict() -> Dictionary:
+	return {
+		"id": "synthwave_city", "name": "Synthwave City", "tier": 1, "min_level": 1,
+		"theme": {"palette": {"primary": "#7c3aed", "secondary": "#06b6d4", "accent": "#ec4899", "bg": "#0b0121"},
+			"music_bed": "bed_synthwave_city", "vfx": "neon_grid"},
+		"tiles": _TOUR_TILES.duplicate(true),
+		"milestone_target": 100,
+		"reward_table": {"milestones": _TOUR_MILESTONES.duplicate(true), "chest_odds": _TOUR_CHEST_ODDS.duplicate(true)},
+	}
+
+func _tour_ensure() -> void:
+	if _tour_energy.is_empty():
+		_tour_energy = {"encores": 30, "cap": 30, "regen_seconds": 360, "next_at": null, "full_at": null}
+	if _tour_board.is_empty():
+		_tour_board = {"city_id": "synthwave_city", "position": 0, "rep": 0,
+			"milestones_claimed": 0, "headliner_cleared": false, "cities_cleared": 0, "rng_seed": 777}
+
+func _tour_unopened_chests() -> Array:
+	var out: Array = []
+	for c in _tour_chests:
+		if not c.get("opened", false):
+			out.append({"id": c["id"], "tier": c["tier"], "city_id": c["city_id"], "source": c["source"]})
+	return out
+
+func tour_cities() -> ApiResult:
+	return ApiResult.success(200, {"cities": [_tour_city_dict()]}, ApiResult.Source.FIXTURE)
+
+func tour_sync() -> ApiResult:
+	_tour_ensure()
+	return ApiResult.success(200, {
+		"energy": _tour_energy.duplicate(true),
+		"board": _tour_board.duplicate(true),
+		"chests": _tour_unopened_chests(),
+	}, ApiResult.Source.FIXTURE)
+
+func tour_move(nonce: int, tap_accuracy: float) -> ApiResult:
+	_tour_ensure()
+	if _tour_moves_seen.has(nonce):
+		return ApiResult.success(200, _tour_moves_seen[nonce], ApiResult.Source.FIXTURE)
+	if int(_tour_energy["encores"]) < 1:
+		return ApiResult.failure(422, "unprocessable", "insufficient energy", ApiResult.Source.FIXTURE)
+	var steps := TourRoll.roll_steps(int(_tour_board["rng_seed"]), nonce, tap_accuracy)
+	var pos := TourRoll.next_position(int(_tour_board["position"]), steps, _TOUR_TILES.size())
+	_tour_energy["encores"] = int(_tour_energy["encores"]) - 1
+	_tour_board["position"] = pos
+	var result := {"duplicate": false, "steps": steps, "position": pos,
+		"tile": _TOUR_TILES[pos], "energy": _tour_energy.duplicate(true)}
+	_tour_moves_seen[nonce] = result
+	return ApiResult.success(200, result, ApiResult.Source.FIXTURE)
+
+# Offline gigs lack a server submission, so grade a clean "A medium" from the
+# landed tile (honest FIXTURE approximation): +Rep, maybe a chest, clear a headliner.
+func tour_resolve_gig(submission_id: String) -> ApiResult:
+	_tour_ensure()
+	var tile: Dictionary = _TOUR_TILES[int(_tour_board["position"])]
+	var is_headliner: bool = String(tile.get("type", "")) == "headliner"
+	var rep := 40
+	_tour_board["rep"] = int(_tour_board["rep"]) + rep
+	var chest_tier: String = "headliner" if is_headliner else "common"
+	var chest_id := _tour_add_chest(chest_tier, "gig:" + submission_id)
+	if is_headliner:
+		_tour_board["headliner_cleared"] = true
+	return ApiResult.success(200, {"duplicate": false, "rep": _tour_board["rep"],
+		"chest_id": chest_id, "reward": {"rep": rep, "chest_tier": chest_tier, "is_headliner": is_headliner}},
+		ApiResult.Source.FIXTURE)
+
+func _tour_add_chest(tier: String, source: String) -> String:
+	_tour_chest_seq += 1
+	var id := "offl-chest-%d" % _tour_chest_seq
+	_tour_chests.append({"id": id, "tier": tier, "city_id": "synthwave_city", "source": source, "opened": false})
+	return id
+
+func tour_open_chest(chest_id: String) -> ApiResult:
+	_tour_ensure()
+	for c in _tour_chests:
+		if c["id"] == chest_id:
+			if c.get("opened", false):
+				return ApiResult.success(200, {"duplicate": true, "result": c.get("opened_result", {})}, ApiResult.Source.FIXTURE)
+			var odds: Dictionary = _TOUR_CHEST_ODDS.get(c["tier"], _TOUR_CHEST_ODDS["common"])
+			var pool: Array = odds["encores"]
+			var st := TourRoll.seed_state(hash(chest_id) & 0xFFFFFFFF)
+			var encores: int = pool[int(floor(TourRoll.next_(st) * pool.size())) % pool.size()]
+			var tokens := 1 if (TourRoll.next_(st) * 100.0) < float(odds["unlock_token_pct"]) else 0
+			_tour_energy["encores"] = mini(int(_tour_energy["cap"]), int(_tour_energy["encores"]) + encores)
+			if tokens > 0:
+				_unlock_free += tokens
+			var res := {"tier": c["tier"], "encores": encores, "unlock_tokens": tokens}
+			c["opened"] = true
+			c["opened_result"] = res
+			return ApiResult.success(200, {"duplicate": false, "tier": c["tier"], "reward": res}, ApiResult.Source.FIXTURE)
+	return ApiResult.failure(404, "not_found", "no such chest", ApiResult.Source.FIXTURE)
+
+func tour_claim_milestone(index: int) -> ApiResult:
+	_tour_ensure()
+	for m in _TOUR_MILESTONES:
+		if int(m["index"]) == index:
+			if int(_tour_board["rep"]) < int(m["rep"]):
+				return ApiResult.failure(422, "unprocessable", "milestone locked", ApiResult.Source.FIXTURE)
+			var chest_id := _tour_add_chest(m["tier"], "milestone:%d" % index)
+			_tour_board["milestones_claimed"] = maxi(int(_tour_board["milestones_claimed"]), index)
+			return ApiResult.success(200, {"duplicate": false, "chest_id": chest_id}, ApiResult.Source.FIXTURE)
+	return ApiResult.failure(404, "not_found", "no such milestone", ApiResult.Source.FIXTURE)
+
+func tour_travel() -> ApiResult:
+	_tour_ensure()
+	if not bool(_tour_board["headliner_cleared"]):
+		return ApiResult.failure(422, "unprocessable", "beat the headliner first", ApiResult.Source.FIXTURE)
+	_tour_board["position"] = 0
+	_tour_board["rep"] = 0
+	_tour_board["milestones_claimed"] = 0
+	_tour_board["headliner_cleared"] = false
+	_tour_board["cities_cleared"] = int(_tour_board["cities_cleared"]) + 1
+	_tour_board["rng_seed"] = (int(_tour_board["rng_seed"]) * 1103515245 + 12345) & 0xFFFFFFFF
+	return ApiResult.success(200, {"duplicate": false, "city_id": "synthwave_city",
+		"cities_cleared": _tour_board["cities_cleared"]}, ApiResult.Source.FIXTURE)

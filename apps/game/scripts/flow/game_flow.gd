@@ -48,7 +48,10 @@ extends Node
 # CHALLENGES=16, SETTINGS=17) so the self-contained Settings hub (visualizer
 # palette, accessibility, and the App-Store-required Account & Privacy / account
 # deletion screen — SPEC §14/§15, Apple 5.1.1(v)) is reachable via navigation.
-enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS }
+# World-Tour additive note: TOUR is appended at the END (=18) so every existing
+# enum value is preserved. It is the 3D board meta screen (docs/design/
+# world-tour-meta.md); the gameplay/PLAYING path is unchanged.
+enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR }
 
 # The inner gameplay-loop phases while on the PLAYING screen (SPEC §4).
 #   IDLE      — no attempt active.
@@ -145,6 +148,9 @@ const _VIEWS := {
 	# consent, data export, and account DELETION with its grace window) as a
 	# self-contained sub-screen, so account deletion is reachable in-app.
 	State.SETTINGS: "res://scenes/settings/settings_hub.tscn",
+	# World-Tour board meta (docs/design/world-tour-meta.md). Additive; the
+	# PLAYING path above is untouched.
+	State.TOUR: "res://scenes/tour/tour_board.tscn",
 }
 
 # Additively-registered views (Phase-3 build agents may register extra screens

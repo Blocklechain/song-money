@@ -349,6 +349,55 @@ func get_challenges() -> ApiResult:
 	return await _request(HTTPClient.METHOD_GET, "/challenges", {}, null, false)
 
 # ---------------------------------------------------------------------------
+# World Tour board meta (SPEC §9; docs/design/world-tour-meta.md). Every write is
+# server-authoritative (migration 0011 RPCs); in OFFLINE/FIXTURE mode a local
+# board (OfflineBackend) stands in so dev + headless play works without a server.
+# ---------------------------------------------------------------------------
+func get_tour_cities() -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_cities()
+	return await _request(HTTPClient.METHOD_GET, "/tour/cities", {}, null, false)
+
+func tour_sync() -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_sync()
+	return await _request(HTTPClient.METHOD_GET, "/tour/sync", {}, null, true)
+
+func tour_move(nonce: int, tap_accuracy: float) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_move(nonce, tap_accuracy)
+	return await _request(HTTPClient.METHOD_POST, "/tour/move", {},
+		{"nonce": nonce, "tapAccuracy": tap_accuracy}, true)
+
+func tour_resolve_gig(submission_id: String) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_resolve_gig(submission_id)
+	return await _request(HTTPClient.METHOD_POST, "/tour/gig", {},
+		{"submissionId": submission_id}, true)
+
+func tour_open_chest(chest_id: String) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_open_chest(chest_id)
+	return await _request(HTTPClient.METHOD_POST, "/tour/chest/%s/open" % chest_id, {}, null, true)
+
+func tour_claim_milestone(index: int) -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_claim_milestone(index)
+	return await _request(HTTPClient.METHOD_POST, "/tour/milestone", {}, {"index": index}, true)
+
+func tour_travel() -> ApiResult:
+	_ensure_init()
+	if _config.offline_mode:
+		return _offline.tour_travel()
+	return await _request(HTTPClient.METHOD_POST, "/tour/travel", {}, null, true)
+
+# ---------------------------------------------------------------------------
 # Analytics beacon (SPEC §12, PHASE6 §1). Records ONE client-originated event
 # occurrence to POST /analytics/events — the server stamps time + acting user and
 # never trusts a client total. The ONLY genuinely client-side kinds are the
