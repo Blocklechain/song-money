@@ -79,9 +79,11 @@ platform :ios do
     require_asc_api_key!
     ipa = File.expand_path("../build/songmoney-rhythm.ipa", __dir__)
     UI.user_error!("No .ipa at #{ipa} — run the `build` lane first.") unless File.exist?(ipa)
+    changelog = ENV["CHANGELOG"].to_s.strip
     upload_to_testflight(
       ipa: ipa,
       skip_waiting_for_build_processing: true,
+      changelog: changelog.empty? ? nil : changelog,
       # Export-compliance is pre-answered in Info.plist
       # (ITSAppUsesNonExemptEncryption=false — standard HTTPS, exempt).
     )
