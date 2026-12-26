@@ -114,6 +114,36 @@ var pending_dynamic_assist: bool = false
 # The live in-song easing director (null unless pending_dynamic_assist armed).
 var _director = null
 
+# --- World-Tour gig handoff (Phase C; docs/design/world-tour-meta.md §3.4) ----
+# When the board launches a venue gig it stores the gig context here, then
+# to_state(PLAYING). The gameplay scene plays normally, marks the gig "played"
+# on completion (stamping the ranked submission id when one exists), and on
+# Continue returns to State.TOUR instead of SONG_SELECT — the board then resolves
+# the gig SERVER-AUTHORITATIVELY (Api.tour_resolve_gig) and shows the reward.
+# Empty ({}) means no gig is in flight, so every non-tour flow is unchanged.
+var pending_tour_gig: Dictionary = {}
+
+func start_tour_gig(ctx: Dictionary) -> void:
+	pending_tour_gig = ctx.duplicate(true)
+	pending_tour_gig["active"] = true
+	pending_tour_gig["played"] = false
+	pending_tour_gig["submission_id"] = String(ctx.get("submission_id", ""))
+
+func is_tour_gig_active() -> bool:
+	return bool(pending_tour_gig.get("active", false))
+
+# Record that the gig's song finished. submission_id is "" offline / unranked;
+# filled from the ranked SubmissionResult when one comes back.
+func mark_tour_gig_played(submission_id: String = "") -> void:
+	if not is_tour_gig_active():
+		return
+	pending_tour_gig["played"] = true
+	if submission_id != "":
+		pending_tour_gig["submission_id"] = submission_id
+
+func clear_tour_gig() -> void:
+	pending_tour_gig = {}
+
 # --- Navigation (scene-swap) layer -----------------------------------------
 # Full-screen view scene per State. Only the states a player lands on as a
 # standalone screen have a view here. PLAYING is the assembled gameplay scene,

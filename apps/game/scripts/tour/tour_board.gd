@@ -33,6 +33,7 @@ var _avatar: Node3D = null
 var _camera: Camera3D = null
 var _move_nonce: int = 0
 var _busy := false
+var _pending_reward_msg: String = ""   # set by _resolve_pending_gig, shown post-build
 
 # HUD refs
 var _hud: CanvasLayer = null
@@ -42,6 +43,7 @@ var _rep_label: Label = null
 var _energy_label: Label = null
 var _roll_btn: Button = null
 var _gig_btn: Button = null
+var _travel_btn: Button = null
 var _status_label: Label = null
 
 func _ready() -> void:
@@ -198,6 +200,12 @@ func _build_hud() -> void:
 	_gig_btn.visible = false
 	_gig_btn.pressed.connect(_on_play_gig)
 	bottom.add_child(_gig_btn)
+	_travel_btn = Button.new()
+	_travel_btn.text = "Travel ▸ Next City"
+	_travel_btn.custom_minimum_size = Vector2(240, 90)
+	_travel_btn.visible = false
+	_travel_btn.pressed.connect(_on_travel)
+	bottom.add_child(_travel_btn)
 	root.add_child(bottom)
 
 	_status_label = Label.new()
@@ -229,6 +237,9 @@ func _update_gig_button() -> void:
 	var t := _city.tile_at(_board.position).type
 	_gig_btn.visible = (t == "venue" or t == "headliner")
 	_gig_btn.text = ("Play Headliner" if t == "headliner" else "Play Gig")
+	# Travel unlocks once the headliner is beaten; it changes the whole board.
+	if _travel_btn != null:
+		_travel_btn.visible = _board.headliner_cleared
 
 func _set_status(msg: String) -> void:
 	if _status_label != null:
@@ -239,6 +250,7 @@ func _set_status(msg: String) -> void:
 # ---------------------------------------------------------------------------
 
 func _refresh() -> void:
+	await _resolve_pending_gig()
 	var cities := await Api.get_tour_cities()
 	var sync_res := await Api.tour_sync()
 	if not sync_res.ok:
@@ -251,6 +263,10 @@ func _refresh() -> void:
 		_set_status("No board available.")
 		return
 	build_from(city, sync.board, sync.energy)
+	# Surface a just-resolved gig reward over the freshly-built board.
+	if _pending_reward_msg != "":
+		_set_status(_pending_reward_msg)
+		_pending_reward_msg = ""
 
 func _find_city(cities_res, city_id: String) -> TourModels.City:
 	if cities_res == null or not cities_res.ok:
@@ -282,6 +298,68 @@ func _on_roll() -> void:
 	_set_status("Landed on %s" % landed)
 	_update_hud()
 
-# Gig integration lands in Phase C; for now surface the intent.
+# ---------------------------------------------------------------------------
+# Gig integration (Phase C): launch the landed tile's song as a gig, then resolve
+# it server-authoritatively when the player returns to the board.
+# ---------------------------------------------------------------------------
+
+# Pure: the gig handoff context for the tile the player is standing on, or {} if
+# the tile is not a gig tile. Testable with no tree/network.
+static func build_gig_context(city: TourModels.City, board: TourModels.Board) -> Dictionary:
+	if city == null or board == null:
+		return {}
+	var tile := city.tile_at(board.position)
+	if tile.type != "venue" and tile.type != "headliner":
+		return {}
+	return {
+		"active": true,
+		"played": false,
+		"submission_id": "",
+		"city_id": board.city_id,
+		"tile_index": board.position,
+		"is_headliner": tile.type == "headliner",
+		"difficulty": String(tile.raw.get("difficulty", "medium")),
+	}
+
 func _on_play_gig() -> void:
-	_set_status("Gig integration arrives in Phase C.")
+	var ctx := build_gig_context(_city, _board)
+	if ctx.is_empty():
+		return
+	GameFlow.start_tour_gig(ctx)
+	GameFlow.pending_difficulty = String(ctx["difficulty"])
+	# Gigs play for score+Rep+chests; keep them casual-assist (not ranked-strict)
+	# so the adaptive difficulty applies, matching free play.
+	GameFlow.to_state(GameFlow.State.PLAYING)
+
+func _on_travel() -> void:
+	if _busy:
+		return
+	_busy = true
+	var res := await Api.tour_travel()
+	_busy = false
+	if not res.ok:
+		_set_status("Beat the headliner before you travel.")
+		return
+	_pending_reward_msg = "On the road to a new city!"
+	_refresh()
+
+# On board entry: if the player just finished a gig, resolve it server-side and
+# stash the reward to surface once the board is rebuilt.
+func _resolve_pending_gig() -> void:
+	var gig: Dictionary = GameFlow.pending_tour_gig
+	if not bool(gig.get("played", false)):
+		return
+	var submission_id := String(gig.get("submission_id", ""))
+	var res := await Api.tour_resolve_gig(submission_id)
+	GameFlow.clear_tour_gig()
+	if res.ok:
+		var reward: Dictionary = DtoUtil.obj(res.data, "reward")
+		var rep := DtoUtil.i(reward, "rep", 0)
+		var cleared := bool(reward.get("is_headliner", false))
+		_pending_reward_msg = "Gig cleared! +%d Rep" % rep
+		if String(res.data.get("chest_id", "")) != "":
+			_pending_reward_msg += " · chest earned"
+		if cleared:
+			_pending_reward_msg += " · HEADLINER DOWN — you can travel!"
+	else:
+		_pending_reward_msg = "Gig recorded."

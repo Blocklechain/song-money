@@ -329,6 +329,10 @@ func _submit_ranked_attempt() -> void:
 	var result = await ranked_client().complete(GameFlow.recorder, GameFlow.last_results)
 	if result == null:
 		return  # deferred (offline) — queued + retried; local result still shown.
+	# World-Tour gig (Phase C): a ranked result carries the authoritative
+	# submission id the board needs to resolve the gig server-side.
+	if GameFlow.is_tour_gig_active() and result.submission_id != "":
+		GameFlow.mark_tour_gig_played(result.submission_id)
 	if _results != null and is_instance_valid(_results) and _results.has_method("show_ranked_placement"):
 		var title := ""
 		if _results.data != null:
@@ -355,6 +359,11 @@ func _on_song_complete(_summary: Dictionary) -> void:
 	var _skill_store := AccessibilityStore.new()
 	_skill_store.record_attempt(ScoreKeeper.accuracy * 100.0, ScoreKeeper.is_full_combo(), ScoreKeeper.grade())
 	_skill_store.commit()
+	# World-Tour gig (Phase C): mark the gig played so the board resolves it on
+	# return. submission_id is filled below if the ranked submit yields one
+	# (offline/unranked stays "" and the server/offline resolver handles it).
+	if GameFlow.is_tour_gig_active():
+		GameFlow.mark_tour_gig_played("")
 	# Snapshot the finished attempt for the results screen (SPEC §4). ResultsData
 	# reads ScoreKeeper's public surface + the active chart.
 	var meta := {"song_title": "Fixture Track", "song_artist": "song.money"}
@@ -391,6 +400,12 @@ func _on_continue(_data) -> void:
 	# loop never dead-ends.
 	GameFlow.pending_difficulty = ""
 	GameFlow.pending_visualizer = {}
+	# World-Tour gig (Phase C): a gig returns to the board (which resolves it +
+	# shows the reward), not to song-select. pending_tour_gig stays set so the
+	# board can resolve it on re-entry; the board clears it once resolved.
+	if GameFlow.is_tour_gig_active():
+		GameFlow.to_state(GameFlow.State.TOUR)
+		return
 	GameFlow.to_state(GameFlow.State.SONG_SELECT)
 	if not GameFlow.is_navigation_enabled():
 		_show_select(true)
