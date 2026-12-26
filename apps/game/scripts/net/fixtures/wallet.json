@@ -1,0 +1,6 @@
+{
+  "upload": { "kind": "upload", "free_balance": 10, "purchased_balance": 0, "total": 10 },
+  "unlock": { "kind": "unlock", "free_balance": 100, "purchased_balance": 0, "total": 100 },
+  "entitlements": [],
+  "updated_at": "2026-12-25T00:00:00Z"
+}

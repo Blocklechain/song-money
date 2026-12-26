@@ -1,0 +1,130 @@
+{
+  "chart_id": "c4a10900-3333-4a33-8a33-000000000e2",
+  "song_id": "c4a10900-3333-4a33-8a33-000000000003",
+  "difficulty": "medium",
+  "algorithm_version": "1.0.0",
+  "chart_version": 1,
+  "audio_duration_ms": 9001,
+  "offset_ms": 0,
+  "lanes": 4,
+  "notes": [
+    {
+      "t_ms": 511,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 511,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 975,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1463,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1950,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2438,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2438,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2926,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3413,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3413,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3901,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4365,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4853,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5341,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5828,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5828,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6316,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6803,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7268,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7755,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8243,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8243,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8731,
+      "lane": 2,
+      "kind": "tap"
+    }
+  ],
+  "max_score": 1000000,
+  "note_count": 23,
+  "content_hash": "64722ba239106a3822938b14df0d1446843ccce026bc072817920d0ff641edc6"
+}

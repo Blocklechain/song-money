@@ -1,0 +1,40 @@
+{
+  "chart_id": "c4a10900-3333-4a33-8a33-000000000e1",
+  "song_id": "c4a10900-3333-4a33-8a33-000000000003",
+  "difficulty": "easy",
+  "algorithm_version": "1.0.0",
+  "chart_version": 1,
+  "audio_duration_ms": 9001,
+  "offset_ms": 0,
+  "lanes": 4,
+  "notes": [
+    {
+      "t_ms": 511,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2438,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4365,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6316,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8243,
+      "lane": 1,
+      "kind": "tap"
+    }
+  ],
+  "max_score": 1000000,
+  "note_count": 5,
+  "content_hash": "ccc25e53045e3a0b1322100b790de85b311bd8e6672caf1e9beb89bd8f6807be"
+}

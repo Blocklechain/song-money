@@ -1,0 +1,85 @@
+{
+  "server_time": "2026-01-15T12:00:00Z",
+  "id": "cmp_1111",
+  "artist": { "artist_id": "art_aurora", "display_name": "Aurora Fields" },
+  "title": "Neon Horizon EP",
+  "description": "Three-track neon-synth EP. Full-combo the single to earn the Horizon badge.",
+  "cover_url": "https://cdn.songmoney.example/covers/cmp_1111.jpg",
+  "status": "active",
+  "featured": true,
+  "starts_at": "2026-01-10T00:00:00Z",
+  "ends_at": "2026-01-20T00:00:00Z",
+  "track_count": 3,
+  "free_unlock_count": 1,
+  "visualizer": {
+    "mode": "nebula",
+    "intensity": "standard",
+    "palette": { "primary": "7c3aed", "secondary": "06b6d4", "accent": "ec4899", "background": "05060f" }
+  },
+  "external_links": [
+    { "provider": "spotify", "url": "https://open.spotify.com/artist/aurora", "label": "Listen on Spotify" }
+  ],
+  "goals": [
+    { "id": "goal_fc", "kind": "full_combo", "title": "Horizon Streak", "description": "Full combo the single.", "params": { "song_id": "song_single" }, "reward_badge": "horizon_streak" },
+    { "id": "goal_all", "kind": "complete_all", "title": "Finish the EP", "description": "Complete all three tracks.", "params": {}, "reward_badge": "horizon_complete" }
+  ],
+  "tracklist": [
+    {
+      "position": 0,
+      "free_unlock": true,
+      "visualizer_override": { "mode": "tunnel", "intensity": "intense", "palette": { "primary": "ec4899", "secondary": "06b6d4", "accent": "7c3aed", "background": "05060f" } },
+      "song": {
+        "song_id": "song_single",
+        "title": "Neon Horizon",
+        "artist": { "artist_id": "art_aurora", "display_name": "Aurora Fields" },
+        "genre": "synthwave",
+        "duration_ms": 184000,
+        "cover_url": "https://cdn.songmoney.example/covers/song_single.jpg",
+        "preview_url": "https://cdn.songmoney.example/previews/song_single.mp3",
+        "difficulties": ["easy", "medium", "hard"],
+        "popularity": { "tier": "rising", "score": 61, "unique_players": 420 },
+        "unlock": { "unlocked": true, "source": "free_campaign", "free_to_unlock": true },
+        "visualizer_mode": "nebula",
+        "published_at": "2026-01-09T00:00:00Z"
+      }
+    },
+    {
+      "position": 1,
+      "free_unlock": false,
+      "visualizer_override": {},
+      "song": {
+        "song_id": "song_two",
+        "title": "Afterglow",
+        "artist": { "artist_id": "art_aurora", "display_name": "Aurora Fields" },
+        "genre": "synthwave",
+        "duration_ms": 201000,
+        "cover_url": "https://cdn.songmoney.example/covers/song_two.jpg",
+        "preview_url": "https://cdn.songmoney.example/previews/song_two.mp3",
+        "difficulties": ["easy", "medium", "hard"],
+        "popularity": { "tier": "new", "score": 20, "unique_players": 90 },
+        "unlock": { "unlocked": false, "source": "", "free_to_unlock": false },
+        "visualizer_mode": "nebula",
+        "published_at": "2026-01-09T00:00:00Z"
+      }
+    },
+    {
+      "position": 2,
+      "free_unlock": false,
+      "visualizer_override": {},
+      "song": {
+        "song_id": "song_three",
+        "title": "Last Light",
+        "artist": { "artist_id": "art_aurora", "display_name": "Aurora Fields" },
+        "genre": "synthwave",
+        "duration_ms": 176000,
+        "cover_url": "https://cdn.songmoney.example/covers/song_three.jpg",
+        "preview_url": "https://cdn.songmoney.example/previews/song_three.mp3",
+        "difficulties": ["easy", "medium"],
+        "popularity": { "tier": "new", "score": 12, "unique_players": 44 },
+        "unlock": { "unlocked": false, "source": "", "free_to_unlock": false },
+        "visualizer_mode": "nebula",
+        "published_at": "2026-01-09T00:00:00Z"
+      }
+    }
+  ]
+}

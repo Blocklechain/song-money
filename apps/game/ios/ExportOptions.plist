@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  song.money Rhythm — xcodebuild ExportOptions.plist TEMPLATE (Phase 7 scaffold).
+
+  TEMPLATE ONLY. Used by `xcodebuild -exportArchive -exportOptionsPlist` after
+  Godot generates the Xcode project from the iOS export. Replace __FILL_ME__ with
+  YOUR values. GATED on your Apple Developer account — no real Team ID or profile
+  name is committed. See apps/game/ios/README.md.
+
+  method: app-store-connect (TestFlight / App Store). Other values:
+          release-testing (ad-hoc), development, enterprise.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>app-store-connect</string>
+
+    <key>teamID</key>
+    <string>__FILL_ME__</string>
+
+    <key>uploadSymbols</key>
+    <true/>
+
+    <key>uploadBitcode</key>
+    <false/>
+
+    <key>destination</key>
+    <string>export</string>
+
+    <key>signingStyle</key>
+    <string>manual</string>
+
+    <!-- Map the bundle id to the distribution provisioning profile NAME. -->
+    <key>provisioningProfiles</key>
+    <dict>
+        <key>money.song.rhythm</key>
+        <string>__FILL_ME__</string>
+    </dict>
+</dict>
+</plist>

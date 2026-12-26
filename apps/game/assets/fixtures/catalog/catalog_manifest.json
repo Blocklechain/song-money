@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "song_id": "c4a10900-1111-4a11-8a11-000000000001",
+      "title": "Neon Circuit",
+      "artist": {
+        "artist_id": "c4a10900-a111-4a11-8a11-000000000001",
+        "display_name": "VIOLET WAVE"
+      },
+      "genre": "synthwave",
+      "duration_ms": 8001,
+      "cover_url": null,
+      "preview_url": "fixture://catalog/neon_circuit/master.ogg",
+      "difficulties": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "popularity": {
+        "tier": "new",
+        "score": 0,
+        "unique_players": 0
+      },
+      "unlock": {
+        "unlocked": false,
+        "source": null,
+        "free_to_unlock": false
+      },
+      "visualizer_mode": "bars",
+      "published_at": null
+    },
+    {
+      "song_id": "c4a10900-2222-4a22-8a22-000000000002",
+      "title": "Velvet Lull",
+      "artist": {
+        "artist_id": "c4a10900-a222-4a22-8a22-000000000002",
+        "display_name": "Cyan Echo"
+      },
+      "genre": "lofi",
+      "duration_ms": 7001,
+      "cover_url": null,
+      "preview_url": "fixture://catalog/velvet_lull/master.ogg",
+      "difficulties": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "popularity": {
+        "tier": "new",
+        "score": 0,
+        "unique_players": 0
+      },
+      "unlock": {
+        "unlocked": false,
+        "source": null,
+        "free_to_unlock": false
+      },
+      "visualizer_mode": "waveform",
+      "published_at": null
+    },
+    {
+      "song_id": "c4a10900-3333-4a33-8a33-000000000003",
+      "title": "Prism Drive",
+      "artist": {
+        "artist_id": "c4a10900-a333-4a33-8a33-000000000003",
+        "display_name": "Magenta Signal"
+      },
+      "genre": "house",
+      "duration_ms": 9001,
+      "cover_url": null,
+      "preview_url": "fixture://catalog/prism_drive/master.ogg",
+      "difficulties": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "popularity": {
+        "tier": "new",
+        "score": 0,
+        "unique_players": 0
+      },
+      "unlock": {
+        "unlocked": false,
+        "source": null,
+        "free_to_unlock": false
+      },
+      "visualizer_mode": "radial",
+      "published_at": null
+    }
+  ],
+  "nextCursor": null
+}

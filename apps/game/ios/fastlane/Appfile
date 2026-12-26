@@ -1,0 +1,11 @@
+# song.money Rhythm — fastlane Appfile TEMPLATE (Phase 7 scaffold).
+#
+# TEMPLATE ONLY. Fill the __FILL_ME__ values from YOUR Apple Developer /
+# App Store Connect account. GATED — nothing real is committed. Prefer providing
+# these via environment variables / a NON-committed local file rather than
+# editing this template in place. See apps/game/ios/README.md.
+
+app_identifier("money.song.rhythm")                 # must match APPLE_BUNDLE_ID (SPEC §10)
+apple_id(ENV["FASTLANE_APPLE_ID"] || "__FILL_ME__") # your Apple ID email
+team_id(ENV["FASTLANE_TEAM_ID"] || "__FILL_ME__")   # Developer Portal Team ID
+itc_team_id(ENV["FASTLANE_ITC_TEAM_ID"] || "")      # App Store Connect team id (optional)

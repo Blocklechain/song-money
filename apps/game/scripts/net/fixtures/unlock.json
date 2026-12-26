@@ -1,0 +1,8 @@
+{
+  "song_id": "11111111-1111-4111-8111-111111111111",
+  "unlocked": true,
+  "source": "token",
+  "already_unlocked": false,
+  "unlock_balance": { "kind": "unlock", "free_balance": 99, "purchased_balance": 0, "total": 99 },
+  "created_at": "2026-12-25T00:00:00Z"
+}

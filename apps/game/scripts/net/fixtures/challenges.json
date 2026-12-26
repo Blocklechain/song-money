@@ -1,0 +1,49 @@
+{
+  "server_time": "2026-12-26T12:00:00.000Z",
+  "daily": [
+    {
+      "challenge": {
+        "id": "daily-2026-12-26-play3",
+        "period": "daily",
+        "period_key": "2026-12-26",
+        "kind": "play_songs",
+        "title": "Daily Warm-Up",
+        "description": "Complete 3 ranked songs today.",
+        "target": 3,
+        "params": {},
+        "reward_xp": 150,
+        "reward_badge": null,
+        "starts_at": "2026-12-26T00:00:00.000Z",
+        "ends_at": "2026-12-27T00:00:00.000Z"
+      },
+      "status": "active",
+      "progress": 1,
+      "target": 3,
+      "completed_at": null,
+      "reward_claimed": false
+    }
+  ],
+  "weekly": [
+    {
+      "challenge": {
+        "id": "weekly-2026-W52-stars15",
+        "period": "weekly",
+        "period_key": "2026-W52",
+        "kind": "earn_stars",
+        "title": "Star Collector",
+        "description": "Earn 15 new stars this week.",
+        "target": 15,
+        "params": {},
+        "reward_xp": 600,
+        "reward_badge": "star_collector_w52",
+        "starts_at": "2026-12-22T00:00:00.000Z",
+        "ends_at": "2026-12-29T00:00:00.000Z"
+      },
+      "status": "active",
+      "progress": 6,
+      "target": 15,
+      "completed_at": null,
+      "reward_claimed": false
+    }
+  ]
+}

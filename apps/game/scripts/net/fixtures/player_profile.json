@@ -1,0 +1,47 @@
+{
+  "user_id": "aaaaaaaa-0002-4aaa-8aaa-aaaaaaaaaaaa",
+  "handle": "dev_player",
+  "joined_at": "2026-11-01T00:00:00.000Z",
+  "stats": {
+    "total_plays": 42,
+    "ranked_submissions": 37,
+    "full_combos": 9,
+    "perfect_plays": 2,
+    "best_grade": "S",
+    "avg_accuracy": 0.912,
+    "rank_tier": "tempo",
+    "level": 14,
+    "xp": 13250,
+    "stars": 88
+  },
+  "best_entries": [
+    {
+      "song_id": "22222222-2222-4222-8222-222222222222",
+      "song_title": "Midnight Drive",
+      "difficulty": "medium",
+      "chart_version": 1,
+      "score": 942310,
+      "accuracy": 0.961,
+      "grade": "S",
+      "max_combo": 418,
+      "full_combo": false,
+      "perfect_play": false,
+      "rank": 2,
+      "achieved_at": "2026-12-21T09:30:00.000Z"
+    },
+    {
+      "song_id": "11111111-1111-4111-8111-111111111111",
+      "song_title": "Neon Pulse",
+      "difficulty": "easy",
+      "chart_version": 1,
+      "score": 910000,
+      "accuracy": 0.94,
+      "grade": "A",
+      "max_combo": 180,
+      "full_combo": true,
+      "perfect_play": false,
+      "rank": 5,
+      "achieved_at": "2026-12-19T22:15:00.000Z"
+    }
+  ]
+}

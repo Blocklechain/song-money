@@ -1,0 +1,125 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "357A5FDD-B425-4851-BE25-5C1F7CD122C1",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.00",
+      "familyShareable" : false,
+      "internalID" : "88A4CB08-B098-4CD2-821E-992233DE86CC",
+      "localizations" : [
+        {
+          "description" : "Publish one more song. $1.00 = 1 upload token (SPEC §10).",
+          "displayName" : "1 Upload Token",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "money.song.rhythm.tokens.upload.1",
+      "referenceName" : "Upload Token (1)",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "1.00",
+      "familyShareable" : false,
+      "internalID" : "23578FB0-7316-48C6-9EB0-A77010E86FCC",
+      "localizations" : [
+        {
+          "description" : "Permanently unlock 10 songs. $1.00 = 10 unlock tokens (SPEC §10).",
+          "displayName" : "10 Unlock Tokens",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "money.song.rhythm.tokens.unlock.10",
+      "referenceName" : "Unlock Tokens (10)",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "F3B38796-9CBC-434A-88D7-42B7AA535F80",
+      "localizations" : [
+        {
+          "description" : "One-time bulk-publish your whole catalog (SPEC §10).",
+          "displayName" : "Super Upload",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "money.song.rhythm.entitlement.super_upload",
+      "referenceName" : "Super Upload (entitlement)",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 0,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -1,0 +1,15 @@
+# Godot 4 editor/import cache — regenerated on open/import, never committed.
+.godot/
+
+# Android/iOS export staging and local-only export config. `ios/build/` is the
+# generated Xcode project + xcframeworks from `godot --export-release "iOS"`
+# (hundreds of MB of binaries) — never committed. The filled-in signing config
+# `export_presets.cfg` is ignored at the repo root; only the *.example template
+# is tracked.
+android/
+ios/.build/
+ios/build/
+export_presets.cfg.local
+
+# Imported-binary translations.
+*.translation

@@ -1,0 +1,40 @@
+{
+  "products": [
+    {
+      "sku": "upload_token_1",
+      "apple_product_id": "money.song.rhythm.tokens.upload.1",
+      "kind": "upload",
+      "entitlement": null,
+      "token_amount": 1,
+      "price_usd_cents": 100,
+      "price_display": "$1.00",
+      "title": "1 Upload Token",
+      "description": "Publish one more song.",
+      "active": true
+    },
+    {
+      "sku": "unlock_token_10",
+      "apple_product_id": "money.song.rhythm.tokens.unlock.10",
+      "kind": "unlock",
+      "entitlement": null,
+      "token_amount": 10,
+      "price_usd_cents": 100,
+      "price_display": "$1.00",
+      "title": "10 Unlock Tokens",
+      "description": "Permanently unlock 10 songs.",
+      "active": true
+    },
+    {
+      "sku": "super_upload",
+      "apple_product_id": "money.song.rhythm.entitlement.super_upload",
+      "kind": null,
+      "entitlement": "super_upload",
+      "token_amount": null,
+      "price_usd_cents": 1999,
+      "price_display": "$19.99",
+      "title": "Super Upload",
+      "description": "One-time bulk-publish your whole catalog.",
+      "active": true
+    }
+  ]
+}

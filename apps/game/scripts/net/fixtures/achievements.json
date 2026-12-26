@@ -1,0 +1,52 @@
+{
+  "unlocked_count": 2,
+  "total_count": 4,
+  "achievements": [
+    {
+      "code": "first_clear",
+      "title": "First Steps",
+      "description": "Clear your first ranked song.",
+      "category": "milestone",
+      "unlocked": true,
+      "unlocked_at": "2026-12-01T10:00:00.000Z",
+      "progress": 1,
+      "target": 1
+    },
+    {
+      "code": "full_combo_1",
+      "title": "Unbroken",
+      "description": "Land your first full combo.",
+      "category": "skill",
+      "unlocked": true,
+      "unlocked_at": "2026-12-05T20:00:00.000Z",
+      "progress": 1,
+      "target": 1
+    },
+    {
+      "code": "distinct_artists_10",
+      "title": "Crate Digger",
+      "description": "Play songs from 10 different artists.",
+      "category": "discovery",
+      "unlocked": false,
+      "unlocked_at": null,
+      "progress": 9,
+      "target": 10
+    },
+    {
+      "code": "level_25",
+      "title": "Rising",
+      "description": "Reach level 25.",
+      "category": "progression",
+      "unlocked": false,
+      "unlocked_at": null,
+      "progress": 10,
+      "target": 25
+    }
+  ],
+  "catalog": [
+    { "code": "first_clear", "title": "First Steps", "description": "Clear your first ranked song.", "category": "milestone", "unlock_kind": "first_play", "threshold": 1, "reward_xp": 100 },
+    { "code": "full_combo_1", "title": "Unbroken", "description": "Land your first full combo.", "category": "skill", "unlock_kind": "full_combo", "threshold": 1, "reward_xp": 150 },
+    { "code": "distinct_artists_10", "title": "Crate Digger", "description": "Play songs from 10 different artists.", "category": "discovery", "unlock_kind": "distinct_artists_count", "threshold": 10, "reward_xp": 300 },
+    { "code": "level_25", "title": "Rising", "description": "Reach level 25.", "category": "progression", "unlock_kind": "level_reached", "threshold": 25, "reward_xp": 500 }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "scope": "song",
+  "song_id": "song_single",
+  "difficulty": "hard",
+  "chart_version": 1,
+  "entries": [
+    { "rank": 1, "user_id": "u_1", "handle": "novae", "score": 998200, "accuracy": 0.991, "grade": "S", "max_combo": 412, "full_combo": true, "perfect_play": false, "achieved_at": "2026-01-14T09:30:00Z", "song_id": "song_single", "song_title": "Neon Horizon", "difficulty": "hard" },
+    { "rank": 2, "user_id": "u_2", "handle": "kestrel", "score": 981050, "accuracy": 0.973, "grade": "S", "max_combo": 388, "full_combo": false, "perfect_play": false, "achieved_at": "2026-01-14T18:12:00Z", "song_id": "song_single", "song_title": "Neon Horizon", "difficulty": "hard" },
+    { "rank": 3, "user_id": "u_3", "handle": "lumen", "score": 954300, "accuracy": 0.95, "grade": "A", "max_combo": 301, "full_combo": false, "perfect_play": false, "achieved_at": "2026-01-15T07:45:00Z", "song_id": "song_single", "song_title": "Neon Horizon", "difficulty": "hard" }
+  ],
+  "next_cursor": null,
+  "total": 3
+}

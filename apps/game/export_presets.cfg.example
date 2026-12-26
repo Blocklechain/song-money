@@ -1,0 +1,111 @@
+; =============================================================================
+; song.money Rhythm — iOS export preset TEMPLATE (SPEC §13, §17, §19)
+; -----------------------------------------------------------------------------
+; TEMPLATE ONLY. Copy this file to `apps/game/export_presets.cfg` (which is
+; .gitignore'd on purpose so your filled-in signing config is never committed):
+;
+;   cp apps/game/export_presets.cfg.example apps/game/export_presets.cfg
+;
+; Then fill the four GATED `__FILL_ME__` signing values (Team ID + provisioning
+; profile UUIDs). Everything else is already complete and well-formed: this
+; template was verified by a real headless export against the installed Godot
+; 4.7.2 iOS templates (it generates the Xcode project, PrivacyInfo.xcprivacy,
+; Info.plist, launch storyboard, and xcframeworks). The ONLY step that cannot be
+; run here is the final `xcodebuild` archive — it requires full Xcode + the
+; owner's Apple signing identity (GATED). See apps/game/ios/README.md.
+;
+; NO real Team ID, signing identity, provisioning profile, or App Store Connect
+; credential is, or may be, committed. This template cannot produce a signed
+; build on its own.
+;
+; Godot 4.7.2 iOS exporter. Bundle id = APPLE_BUNDLE_ID (SPEC §10, fixed, not a
+; secret):  money.song.rhythm
+; export_method: 0=App Store, 1=Development, 2=Ad-Hoc, 3=Enterprise.
+; =============================================================================
+
+[preset.0]
+
+name="iOS"
+platform="iOS"
+runnable=true
+advanced_options=false
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path="ios/songmoney-rhythm.ipa"
+patches=PackedStringArray()
+encryption_include_filters=""
+encryption_exclude_filters=""
+seed=0
+script_export_mode=2
+
+[preset.0.options]
+
+application/icon_interpolation=4
+application/export_project_only=false
+application/delete_old_export_files_unconditionally=false
+
+; --- Identity (SPEC §10) ----------------------------------------------------
+application/bundle_identifier="money.song.rhythm"
+application/name="song.money Rhythm"
+application/short_version="1.0"
+application/version="1"
+application/min_ios_version="13.0"
+; 1 = iPhone only (portrait rhythm game, SPEC §4). Use 2 for iPad, 3 for both.
+application/targeted_device_family=1
+; CFBundleSignature — the legacy 4-char creator code, NOT a signing identity.
+; "????" is the standard "unknown/none" value; leave it as-is (not GATED).
+application/signature="????"
+
+; --- Signing — the ONLY GATED values (fill after copying to export_presets.cfg) ---
+; These come from the owner's Apple Developer account. The distribution
+; CERTIFICATE and .mobileprovision profile live in the Keychain / login only,
+; NEVER in the repo (.gitignore blocks *.p12 / *.mobileprovision / *.p8).
+application/app_store_team_id="__FILL_ME__"
+application/provisioning_profile_uuid_debug="__FILL_ME__"
+application/code_sign_identity_debug="iPhone Developer"
+application/export_method_debug=1
+application/provisioning_profile_uuid_release="__FILL_ME__"
+application/code_sign_identity_release="iPhone Distribution"
+application/export_method_release=0
+application/provisioning_profile_specifier_debug=""
+application/provisioning_profile_specifier_release=""
+
+; --- Capabilities -----------------------------------------------------------
+; The game talks only to its own HTTPS API (SPEC §17). No push, no wifi-info,
+; no third-party SDKs. In-App Purchase is a StoreKit capability added on the App
+; ID in the Apple Developer portal (GATED) + the native StoreKit plugin — NOT a
+; Godot preset toggle (see apps/game/scripts/store/README.md and ios/README.md).
+capabilities/access_wifi=false
+capabilities/push_notifications=false
+
+; --- Privacy / App Privacy (SPEC §12/§14; see docs/appstore/APP_PRIVACY.md) --
+; The client requests NO device-privacy permissions: it does not use the camera,
+; microphone, or photo library (artwork/audio are uploaded via the artist web
+; portal, not the game). These keys are intentionally EMPTY — the app never
+; calls those APIs, so iOS never prompts. Fill a string ONLY if a future feature
+; actually uses that API, matching the App Privacy disclosure.
+privacy/camera_usage_description=""
+privacy/microphone_usage_description=""
+privacy/photolibrary_usage_description=""
+; App Tracking Transparency (NSUserTrackingUsageDescription / an ATT prompt) is
+; deliberately NOT set: the app does NO cross-app/-site tracking and bundles no
+; ad/tracking SDK (docs/appstore/APP_PRIVACY.md "Explicit NOs"). Godot emits
+; PrivacyInfo.xcprivacy with NSPrivacyTracking=false automatically, and sets
+; ITSAppUsesNonExemptEncryption=false in Info.plist (standard-HTTPS exempt). If
+; a tracking feature is ever added, both of those and an ATT string must change.
+
+; --- Orientation (SPEC §4 portrait mobile) ----------------------------------
+; iOS orientation is derived from the project setting
+; `display/window/handheld/orientation` (an INT enum in Godot 4 — Portrait=1),
+; which project.godot now sets correctly. There is NO `orientation/*` preset key
+; in Godot 4.7 (the old keys were silently ignored and the export defaulted to
+; LANDSCAPE). Verified: the generated Info.plist now carries a single
+; UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait.
+
+; NOTE: StoreKit / In-App Purchase is wired through the native StoreKit bridge
+; (SPEC §10, §17): scripts/store/ (StoreKitBridge → the `SongMoneyStoreKit` iOS
+; plugin singleton) + server-side receipt verification. It is NOT configured in
+; this preset. See apps/game/ios/README.md and apps/game/scripts/store/README.md.

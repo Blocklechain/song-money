@@ -1,0 +1,135 @@
+{
+  "chart_id": "c4a10900-3333-4a33-8a33-000000000e3",
+  "song_id": "c4a10900-3333-4a33-8a33-000000000003",
+  "difficulty": "hard",
+  "algorithm_version": "1.0.0",
+  "chart_version": 1,
+  "audio_duration_ms": 9001,
+  "offset_ms": 0,
+  "lanes": 4,
+  "notes": [
+    {
+      "t_ms": 511,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 511,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 975,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1463,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1950,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2438,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2438,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2926,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3413,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3413,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3878,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4365,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4853,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4853,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5341,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5828,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5828,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6316,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6780,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7268,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7755,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8243,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8243,
+      "lane": 3,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 8731,
+      "lane": 2,
+      "kind": "tap"
+    }
+  ],
+  "max_score": 1000000,
+  "note_count": 24,
+  "content_hash": "e2ecd0b8eb9f9ce0d8ff4768445f8dde88a6b2edd8f8d8eacd8402114cbefdb6"
+}

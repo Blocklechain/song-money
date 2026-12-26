@@ -1,0 +1,120 @@
+{
+  "chart_id": "c4a10900-1111-4a11-8a11-000000000e2",
+  "song_id": "c4a10900-1111-4a11-8a11-000000000001",
+  "difficulty": "medium",
+  "algorithm_version": "1.0.0",
+  "chart_version": 1,
+  "audio_duration_ms": 8001,
+  "offset_ms": 0,
+  "lanes": 4,
+  "notes": [
+    {
+      "t_ms": 488,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 488,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 952,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1416,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 1904,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2368,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2368,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 2833,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3297,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 3762,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4249,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 4714,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5178,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5178,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 5642,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6107,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 6594,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7059,
+      "lane": 2,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7523,
+      "lane": 1,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7988,
+      "lane": 0,
+      "kind": "tap"
+    },
+    {
+      "t_ms": 7988,
+      "lane": 2,
+      "kind": "tap"
+    }
+  ],
+  "max_score": 1000000,
+  "note_count": 21,
+  "content_hash": "b3d9bd4273a20876b9009895bd33e14dc850f5f2e7c9f487a1e69b8235e97233"
+}

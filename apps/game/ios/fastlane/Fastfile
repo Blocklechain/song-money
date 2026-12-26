@@ -1,0 +1,105 @@
+# song.money Rhythm — fastlane Fastfile (SPEC §13, §21.7 iOS release).
+#
+# The build/export steps that produce an .ipa run OUTSIDE fastlane and are GATED
+# on the Apple toolchain + the owner's account (full Xcode, a signing identity, a
+# provisioning profile). fastlane then handles the TestFlight upload. Every
+# credential-bearing lane here is INERT until the owner supplies those values:
+# it raises a clear, actionable error instead of faking a signed build or an
+# upload. Honesty over ceremony (SPEC §27).
+#
+# This file NEVER embeds signing identities, API keys, or passwords. Secrets come
+# from the environment / a non-committed App Store Connect API key (.p8); see
+# infrastructure/env/env.apple.example and apps/game/ios/README.md.
+#
+# Preconditions (all GATED on the Apple toolchain / account):
+#   1. iOS export templates for Godot 4.7.2 installed, then:
+#        cp apps/game/export_presets.cfg.example apps/game/export_presets.cfg
+#        # fill the four __FILL_ME__ signing values
+#        godot --headless --path apps/game \
+#          --export-release "iOS" apps/game/ios/build/songmoney-rhythm.xcodeproj
+#      (Verified headless: this generates the Xcode project, Info.plist,
+#      PrivacyInfo.xcprivacy, launch storyboard, and xcframeworks. It then calls
+#      `xcodebuild`, which requires FULL Xcode — not just Command Line Tools.)
+#   2. `xcodebuild archive` + `-exportArchive` using ../ExportOptions.plist →
+#      an .ipa. The `build` lane below documents this; it stays inert until a
+#      real signing identity + Xcode are present.
+
+default_platform(:ios)
+
+# Resolve env-provided App Store Connect API key, or stop with a clear message.
+# Never fabricates or embeds a key. Called by the credential-bearing lanes.
+def require_asc_api_key!
+  key_id   = ENV["APPLE_KEY_ID"]
+  issuer   = ENV["APPLE_ISSUER_ID"]
+  key_path = ENV["APPLE_PRIVATE_KEY_PATH"]
+  unless key_id && issuer && key_path && File.exist?(key_path.to_s)
+    UI.user_error!(
+      "GATED Apple step — App Store Connect API key not configured. Provide " \
+      "APPLE_KEY_ID, APPLE_ISSUER_ID, and APPLE_PRIVATE_KEY_PATH (path to your " \
+      ".p8, which is never committed — .gitignore blocks *.p8). See " \
+      "infrastructure/env/env.apple.example and apps/game/ios/README.md."
+    )
+  end
+  app_store_connect_api_key(
+    key_id: key_id,
+    issuer_id: issuer,
+    key_filepath: key_path,
+    in_house: false,
+  )
+end
+
+platform :ios do
+  desc "GATED: build + sign the .ipa (Godot iOS export → xcodebuild archive)."
+  lane :build do
+    ipa = File.expand_path("../build/songmoney-rhythm.ipa", __dir__)
+    if File.exist?(ipa)
+      UI.success("Found a pre-built .ipa at #{ipa} (built outside fastlane).")
+      next ipa
+    end
+    UI.user_error!(
+      "GATED Apple/toolchain step — no signed .ipa present. Build it OUTSIDE " \
+      "fastlane (it needs FULL Xcode + your signing identity), then re-run:\n" \
+      "  1) cp apps/game/export_presets.cfg.example apps/game/export_presets.cfg " \
+      "and fill the four __FILL_ME__ signing values\n" \
+      "  2) godot --headless --path apps/game --export-release \"iOS\" " \
+      "apps/game/ios/build/songmoney-rhythm.xcodeproj\n" \
+      "  3) xcodebuild archive + -exportArchive -exportOptionsPlist " \
+      "apps/game/ios/ExportOptions.plist → apps/game/ios/build/songmoney-rhythm.ipa\n" \
+      "This lane never fakes a signed build."
+    )
+    # When the owner wires native signing in CI instead of the manual steps:
+    # gym(scheme: "songmoney-rhythm",
+    #     project: "../build/songmoney-rhythm.xcodeproj",
+    #     export_options: "../ExportOptions.plist",
+    #     output_directory: "../build", output_name: "songmoney-rhythm.ipa")
+  end
+
+  desc "GATED: upload an already-built .ipa to TestFlight (needs Apple account)."
+  lane :testflight_upload do
+    require_asc_api_key!
+    ipa = File.expand_path("../build/songmoney-rhythm.ipa", __dir__)
+    UI.user_error!("No .ipa at #{ipa} — run the `build` lane first.") unless File.exist?(ipa)
+    upload_to_testflight(
+      ipa: ipa,
+      skip_waiting_for_build_processing: true,
+      # Export-compliance is pre-answered in Info.plist
+      # (ITSAppUsesNonExemptEncryption=false — standard HTTPS, exempt).
+    )
+  end
+
+  desc "GATED: build then upload to TestFlight (SPEC §21.7) — owner's Apple step."
+  lane :beta do
+    build
+    testflight_upload
+  end
+
+  desc "GATED: sync signing assets (certs/profiles). Requires Apple account."
+  lane :signing do
+    UI.user_error!(
+      "GATED Apple step. Configure `match` or `get_provisioning_profile`/`cert` " \
+      "with the owner's credentials. No signing identity is committed. Put the " \
+      "resulting profile UUID in apps/game/export_presets.cfg and the Team ID in " \
+      "Appfile + ExportOptions.plist."
+    )
+  end
+end

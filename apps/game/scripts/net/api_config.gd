@@ -1,0 +1,61 @@
+# ApiConfig — connection config for the song.money REST API client (SPEC §17).
+#
+# The base URL comes from (in priority order):
+#   1. an OS environment variable  SONGMONEY_API_BASE_URL   (CI / dev shells)
+#   2. a user-writable override file  user://api_config.json
+#   3. the LOCAL-DEV default below (http://localhost:8787 — docs/LOCAL_DEV.md)
+#
+# `offline_mode` makes the client serve BUNDLED FIXTURES instead of hitting the
+# network — clearly labelled, intended for headless tests and offline dev only.
+# It is NEVER a substitute for real purchase verification: the IAP path is
+# refused in offline mode (see ApiClient.validate_purchase).
+class_name ApiConfig
+extends RefCounted
+
+# Clearly-labelled LOCAL-DEV default (SPEC §25 / docs/LOCAL_DEV.md). Never a
+# production URL — a real build injects one via env or the override file.
+const DEFAULT_LOCAL_BASE_URL := "http://localhost:8787"
+
+const ENV_BASE_URL := "SONGMONEY_API_BASE_URL"
+const ENV_OFFLINE := "SONGMONEY_API_OFFLINE"
+const OVERRIDE_PATH := "user://api_config.json"
+
+# Where the bundled offline fixtures live (ship with the client).
+const FIXTURES_DIR := "res://scripts/net/fixtures"
+
+var base_url: String = DEFAULT_LOCAL_BASE_URL
+# Serve bundled fixtures instead of the network (labelled; tests/offline only).
+var offline_mode: bool = false
+# Per-request timeout in seconds.
+var timeout_seconds: float = 15.0
+
+# Build the effective config from env, then the override file, then defaults.
+static func load_default() -> ApiConfig:
+	var cfg := ApiConfig.new()
+	# 1. environment
+	var env_url := OS.get_environment(ENV_BASE_URL)
+	if env_url != "":
+		cfg.base_url = env_url
+	if OS.get_environment(ENV_OFFLINE) == "1":
+		cfg.offline_mode = true
+	# 2. user override file (does not override an explicit env var for base_url)
+	if FileAccess.file_exists(OVERRIDE_PATH):
+		var f := FileAccess.open(OVERRIDE_PATH, FileAccess.READ)
+		if f != null:
+			var parsed = JSON.parse_string(f.get_as_text())
+			f.close()
+			if parsed is Dictionary:
+				if env_url == "" and parsed.has("base_url"):
+					cfg.base_url = str(parsed["base_url"])
+				if parsed.has("offline_mode"):
+					cfg.offline_mode = bool(parsed["offline_mode"])
+				if parsed.has("timeout_seconds"):
+					cfg.timeout_seconds = float(parsed["timeout_seconds"])
+	cfg.base_url = cfg.base_url.rstrip("/")
+	return cfg
+
+# Absolute URL for an API path (`path` begins with "/").
+func url_for(path: String) -> String:
+	if not path.begins_with("/"):
+		path = "/" + path
+	return base_url + path

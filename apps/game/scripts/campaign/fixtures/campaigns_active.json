@@ -1,0 +1,48 @@
+{
+  "server_time": "2026-01-15T12:00:00Z",
+  "campaigns": [
+    {
+      "id": "cmp_1111",
+      "artist": { "artist_id": "art_aurora", "display_name": "Aurora Fields" },
+      "title": "Neon Horizon EP",
+      "cover_url": "https://cdn.songmoney.example/covers/cmp_1111.jpg",
+      "status": "active",
+      "featured": true,
+      "starts_at": "2026-01-10T00:00:00Z",
+      "ends_at": "2026-01-20T00:00:00Z",
+      "track_count": 3,
+      "free_unlock_count": 1,
+      "visualizer": {
+        "mode": "nebula",
+        "intensity": "standard",
+        "palette": { "primary": "7c3aed", "secondary": "06b6d4", "accent": "ec4899", "background": "05060f" }
+      }
+    },
+    {
+      "id": "cmp_2222",
+      "artist": { "artist_id": "art_pulse", "display_name": "Pulsewidth" },
+      "title": "Freeplay Week",
+      "cover_url": "https://cdn.songmoney.example/covers/cmp_2222.jpg",
+      "status": "active",
+      "featured": false,
+      "starts_at": "2026-01-12T00:00:00Z",
+      "ends_at": "2026-01-19T00:00:00Z",
+      "track_count": 2,
+      "free_unlock_count": 2,
+      "visualizer": {}
+    },
+    {
+      "id": "cmp_3333",
+      "artist": { "artist_id": "art_dawn", "display_name": "Dawnbreak" },
+      "title": "Preview Drop (scheduled)",
+      "cover_url": null,
+      "status": "scheduled",
+      "featured": false,
+      "starts_at": "2026-01-18T00:00:00Z",
+      "ends_at": "2026-01-25T00:00:00Z",
+      "track_count": 1,
+      "free_unlock_count": 0,
+      "visualizer": {}
+    }
+  ]
+}
