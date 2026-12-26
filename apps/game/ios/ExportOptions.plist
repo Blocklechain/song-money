@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  song.money — xcodebuild ExportOptions.plist TEMPLATE (Phase 7 scaffold).
+  song.money — xcodebuild ExportOptions.plist (App Store / TestFlight).
 
-  TEMPLATE ONLY. Used by `xcodebuild -exportArchive -exportOptionsPlist` after
-  Godot generates the Xcode project from the iOS export. Replace __FILL_ME__ with
-  YOUR values. GATED on your Apple Developer account — no real Team ID or profile
-  name is committed. See apps/game/ios/README.md.
-
-  method: app-store-connect (TestFlight / App Store). Other values:
-          release-testing (ad-hoc), development, enterprise.
+  AUTOMATIC cloud signing: with `xcodebuild -exportArchive -allowProvisioningUpdates`
+  plus the App Store Connect API key, Xcode mints the distribution certificate and
+  an App Store provisioning profile on demand — so no cert or profile is committed
+  or stored as a secret. The CI workflow fills teamID from the ASC_TEAM_ID secret
+  at build time. method app-store-connect = TestFlight / App Store.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -19,23 +17,16 @@
     <key>teamID</key>
     <string>__FILL_ME__</string>
 
+    <key>signingStyle</key>
+    <string>automatic</string>
+
+    <key>destination</key>
+    <string>export</string>
+
     <key>uploadSymbols</key>
     <true/>
 
     <key>uploadBitcode</key>
     <false/>
-
-    <key>destination</key>
-    <string>export</string>
-
-    <key>signingStyle</key>
-    <string>manual</string>
-
-    <!-- Map the bundle id to the distribution provisioning profile NAME. -->
-    <key>provisioningProfiles</key>
-    <dict>
-        <key>song.money.alienbeing</key>
-        <string>__FILL_ME__</string>
-    </dict>
 </dict>
 </plist>

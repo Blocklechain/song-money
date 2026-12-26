@@ -1,82 +1,56 @@
-name: iOS → TestFlight
+name: iOS TestFlight
 
-# song.money — build the Godot iOS app on a macOS runner (which has full
-# Xcode) and upload it to TestFlight. This is the CI path to TestFlight that needs
-# NO local Xcode and never exposes your Apple credentials to anyone: they live
-# only as encrypted GitHub Secrets, decoded on the runner at build time.
+# Cloud iOS build + TestFlight upload for song.money (Godot 4), on a macOS runner
+# (full Xcode). HEADLESS cloud signing via the App Store Connect API key alone —
+# no distribution .p12 or provisioning profile needed: Xcode creates the cert +
+# App Store profile on demand (-allowProvisioningUpdates + the API key). Same
+# approach as the Blockle wallet.
 #
-# ┌─ WHAT YOU MUST DO FIRST (one time, on your side — cannot be automated) ─────┐
-# │ Bundle id: song.money.alienbeing   App name: song.money                     │
-# │ 1. Enroll in the Apple Developer Program.                                   │
-# │ 2. In App Store Connect: create the app record + the 3 IAP products         │
-# │    (see docs/appstore/LISTING.md).                                          │
-# │ 3. Create an Apple Distribution certificate (.p12) + an App Store           │
-# │    provisioning profile for the bundle id (.mobileprovision).               │
-# │ 4. Create an App Store Connect API key (.p8) with "App Manager" access.     │
-# │ 5. Add the GitHub Secrets listed in docs/appstore/TESTFLIGHT_CI.md.         │
-# └─────────────────────────────────────────────────────────────────────────────┘
+# Needs 4 repo secrets: ASC_KEY_BASE64 (the AuthKey_*.p8, base64), ASC_KEY_ID,
+# ASC_ISSUER_ID, ASC_TEAM_ID. See docs/appstore/TESTFLIGHT_CI.md.
+# Bundle id: song.money.alienbeing. App name: song.money.
 #
-# Until those secrets exist the job fails fast with a clear message — it never
-# fakes a signed build or an upload (SPEC §27). Trigger it from the Actions tab
-# ("Run workflow") or by pushing a tag like v1.0.0.
+# Trigger: push to main touching apps/game/**, or manual dispatch.
 
 on:
-  workflow_dispatch:
-    inputs:
-      notes:
-        description: "What's new in this TestFlight build (shown to testers)"
-        required: false
-        default: ""
+  workflow_dispatch: {}
   push:
-    tags:
-      - "v*"
-
-# TestFlight requires a unique, increasing build number (CFBundleVersion) per
-# upload. github.run_number is monotonic, so each run gets a fresh one.
-env:
-  GODOT_VERSION: "4.7.2"
-  BUNDLE_ID: "song.money.alienbeing"
-  # Godot scheme/target name for the generated Xcode project (binary name).
-  SCHEME: "songmoney-rhythm"
-  # Modern code-sign identity. If your distribution cert is the legacy type,
-  # change this to "iPhone Distribution".
-  SIGN_IDENTITY: "Apple Distribution"
+    branches: [main]
+    paths:
+      - 'apps/game/**'
+      - '.github/workflows/ios-testflight.yml'
 
 concurrency:
   group: ios-testflight
   cancel-in-progress: false
 
+env:
+  GODOT_VERSION: "4.7.2"
+  BUNDLE_ID: "song.money.alienbeing"
+
 jobs:
   testflight:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
       - name: Preflight — required secrets present
         env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
-          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
-          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
-          BUILD_CERTIFICATE_P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_P12_BASE64 }}
-          BUILD_CERTIFICATE_PASSWORD: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
           missing=""
-          for v in APPLE_TEAM_ID APPLE_KEY_ID APPLE_ISSUER_ID APPLE_API_KEY_P8_BASE64 \
-                   BUILD_CERTIFICATE_P12_BASE64 BUILD_CERTIFICATE_PASSWORD PROVISIONING_PROFILE_BASE64; do
-            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          for v in ASC_KEY_BASE64 ASC_KEY_ID ASC_ISSUER_ID ASC_TEAM_ID; do
+            [ -z "${!v}" ] && missing="$missing $v"
           done
           if [ -n "$missing" ]; then
-            echo "::error::Missing required GitHub Secrets:$missing"
-            echo "See docs/appstore/TESTFLIGHT_CI.md for how to create each one."
+            echo "::error::Missing required GitHub Secrets:$missing — see docs/appstore/TESTFLIGHT_CI.md"
             exit 1
           fi
-          echo "All required secrets are present."
+          echo "All required secrets present."
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -90,102 +64,103 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Import Apple distribution certificate
-        uses: apple-actions/import-codesign-certs@v3
-        with:
-          p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_P12_BASE64 }}
-          p12-password: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
-
-      - name: Install provisioning profile
+      - name: Install App Store Connect API key
         env:
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
         run: |
           set -euo pipefail
-          PROFILE="$RUNNER_TEMP/app.mobileprovision"
-          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE"
-          # Decode the signed profile to read its UUID + Name (no extra secrets).
-          PLIST="$RUNNER_TEMP/profile.plist"
-          security cms -D -i "$PROFILE" > "$PLIST"
-          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$PLIST")
-          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$PLIST")
-          DEST="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$DEST"
-          cp "$PROFILE" "$DEST/$UUID.mobileprovision"
-          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
-          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "Installed provisioning profile '$NAME' ($UUID)."
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          echo "$ASC_KEY_BASE64" | base64 --decode > "$KEY"
+          chmod 600 "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
-      - name: Write App Store Connect API key (.p8)
+      - name: Prepare export_presets.cfg (project-only + team + build number)
         env:
-          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
-          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
-        run: |
-          set -euo pipefail
-          KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_KEY_ID}.p8"
-          echo "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
-          echo "APPLE_PRIVATE_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
-
-      - name: Prepare export_presets.cfg (signing + build number)
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
           set -euo pipefail
           cd apps/game
           cp export_presets.cfg.example export_presets.cfg
           BUILD_NUMBER="${{ github.run_number }}"
-          # Fill the gated signing values + a unique build number. Use a sed
-          # delimiter that won't clash with profile names.
+          # Generate the Xcode PROJECT only (we archive + sign ourselves below).
+          # Fill the team id and a unique build number. The provisioning UUID stays
+          # empty — distribution signing is done at export via the API key.
           sed -i '' \
-            -e "s|application/app_store_team_id=\"__FILL_ME__\"|application/app_store_team_id=\"${APPLE_TEAM_ID}\"|" \
-            -e "s|application/provisioning_profile_uuid_release=\"__FILL_ME__\"|application/provisioning_profile_uuid_release=\"${PROFILE_UUID}\"|" \
-            -e "s|application/provisioning_profile_uuid_debug=\"__FILL_ME__\"|application/provisioning_profile_uuid_debug=\"${PROFILE_UUID}\"|" \
-            -e "s|application/code_sign_identity_release=\"iPhone Distribution\"|application/code_sign_identity_release=\"${SIGN_IDENTITY}\"|" \
+            -e "s|application/export_project_only=false|application/export_project_only=true|" \
+            -e "s|application/app_store_team_id=\"__FILL_ME__\"|application/app_store_team_id=\"${ASC_TEAM_ID}\"|" \
+            -e "s|application/provisioning_profile_uuid_release=\"__FILL_ME__\"|application/provisioning_profile_uuid_release=\"\"|" \
+            -e "s|application/provisioning_profile_uuid_debug=\"__FILL_ME__\"|application/provisioning_profile_uuid_debug=\"\"|" \
             -e "s|application/version=\"1\"|application/version=\"${BUILD_NUMBER}\"|" \
             export_presets.cfg
-          echo "Signing + build number ${BUILD_NUMBER} written. Remaining __FILL_ME__ (should be none for release):"
-          grep -n "__FILL_ME__" export_presets.cfg || echo "  (none)"
+          echo "Build number ${BUILD_NUMBER}; export_project_only=true; team ${ASC_TEAM_ID}."
 
-      - name: Export signed IPA (Godot → xcodebuild)
+      - name: Godot export → Xcode project
         run: |
           set -euo pipefail
           mkdir -p apps/game/ios/build
-          # $GODOT is set by setup-godot. Godot runs xcodebuild archive internally
-          # when the export target is an .ipa and signing is configured.
           "$GODOT" --headless --path apps/game \
-            --export-release "iOS" ios/build/songmoney-rhythm.ipa
+            --export-release "iOS" ios/build/songmoney-rhythm.xcodeproj
+          test -d apps/game/ios/build/songmoney-rhythm.xcodeproj
           ls -la apps/game/ios/build/
-          test -f apps/game/ios/build/songmoney-rhythm.ipa
 
-      - name: Fill ExportOptions.plist (team + profile name)
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Resolve scheme
         run: |
           set -euo pipefail
-          cd apps/game/ios
-          /usr/bin/sed -i '' \
-            -e "s|<string>__FILL_ME__</string>|<string>${APPLE_TEAM_ID}</string>|" \
-            ExportOptions.plist
-          # Second __FILL_ME__ is the profile name under provisioningProfiles.
-          /usr/libexec/PlistBuddy -c "Set :provisioningProfiles:${BUNDLE_ID} ${PROFILE_NAME}" ExportOptions.plist
+          cd apps/game/ios/build
+          SCHEME=$(xcodebuild -project songmoney-rhythm.xcodeproj -list -json \
+                   | python3 -c "import sys,json;print(json.load(sys.stdin)['project']['schemes'][0])")
+          echo "Scheme: $SCHEME"
+          echo "SCHEME=$SCHEME" >> "$GITHUB_ENV"
 
-      - name: Upload to TestFlight (fastlane)
+      - name: Fill ExportOptions.plist (team id)
         env:
-          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
-          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
-          FASTLANE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          CHANGELOG: ${{ github.event.inputs.notes }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
           set -euo pipefail
-          # APPLE_PRIVATE_KEY_PATH is already in $GITHUB_ENV from the key step.
-          gem install fastlane --no-document || sudo gem install fastlane --no-document
-          cd apps/game/ios
-          fastlane ios testflight_upload
+          /usr/libexec/PlistBuddy -c "Set :teamID ${ASC_TEAM_ID}" apps/game/ios/ExportOptions.plist
 
-      - name: Upload IPA as a build artifact (fallback / archival)
+      - name: Archive (unsigned) + export (distribution-signed via API key)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          cd apps/game/ios/build
+          # Archive UNSIGNED — avoids automatic signing picking a development
+          # profile (a fresh team has no registered devices). Distribution
+          # signing happens at export.
+          xcodebuild -project songmoney-rhythm.xcodeproj -scheme "$SCHEME" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath app.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          # Export + DISTRIBUTION-sign for App Store Connect via the API key
+          # (App Store profiles are device-less; the key mints cert + profile).
+          xcodebuild -exportArchive -archivePath app.xcarchive \
+            -exportPath ipa -exportOptionsPlist ../ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -lh ipa/*.ipa
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          IPA="$(ls apps/game/ios/build/ipa/*.ipa | head -1)"
+          echo "Uploading $IPA to TestFlight…"
+          xcrun altool --upload-app -f "$IPA" -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --verbose
+
+      - name: Upload IPA artifact (backup)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: songmoney-rhythm-ipa
-          path: apps/game/ios/build/*.ipa
+          name: song-money-ipa
+          path: apps/game/ios/build/ipa/*.ipa
           if-no-files-found: ignore
           retention-days: 14
