@@ -41,7 +41,7 @@ export const config = {
   gameDownloadUrl: process.env.NEXT_PUBLIC_GAME_DOWNLOAD_URL ?? "https://song.money/play",
 
   /** Brand name shown in the nav / titles. */
-  siteName: process.env.NEXT_PUBLIC_SITE_NAME ?? "song.money Rhythm",
+  siteName: process.env.NEXT_PUBLIC_SITE_NAME ?? "song.money",
 } as const;
 
 /** How long (seconds) a fetched page is cached before revalidation (SPEC §20). */

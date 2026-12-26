@@ -1,5 +1,5 @@
 # =============================================================================
-# alerts.rules.example.yml — alerting rules for the song.money Rhythm API
+# alerts.rules.example.yml — alerting rules for the song.money API
 # =============================================================================
 # TEMPLATE (SPEC §21 phase-7 monitoring; §16/§18/§20 signals). Load from the
 # Prometheus scrape config. Thresholds are starting points — the owner tunes

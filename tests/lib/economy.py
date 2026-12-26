@@ -1,6 +1,6 @@
 """Phase-3 economy + pipeline test harness (devx).
 
-These helpers drive the song.money Rhythm backend economy against a REAL local
+These helpers drive the song.money backend economy against a REAL local
 Postgres (SPEC §10) and the REAL chart-worker pipeline (SPEC §18), with the
 local-fs R2 dev adapter for object storage (SPEC §24). They are used by the
 Phase-3 acceptance e2e (``tests/e2e/test_e2e_phase3_economy.py``) and the dev

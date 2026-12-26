@@ -35,7 +35,7 @@ def _default_worker_id() -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="chart-worker",
-        description="song.money Rhythm audio analysis + chart generation worker",
+        description="song.money audio analysis + chart generation worker",
     )
     parser.add_argument("--version", action="version", version=f"chart-worker {__version__}")
     parser.add_argument(

@@ -34,8 +34,8 @@ vi.mock("../wallet/service.js", () => ({
 // Import AFTER the mock is registered.
 const { validateAndGrant } = await import("./service.js");
 
-const UNLOCK_APPLE_ID = "money.song.rhythm.tokens.unlock.10";
-const SUPER_APPLE_ID = "money.song.rhythm.entitlement.super_upload";
+const UNLOCK_APPLE_ID = "song.money.alienbeing.tokens.unlock.10";
+const SUPER_APPLE_ID = "song.money.alienbeing.entitlement.super_upload";
 
 const unlockProduct: TokenProductRow = {
   sku: "unlock_token_10",
@@ -152,7 +152,7 @@ describe("validateAndGrant (SPEC §10 verify → idempotent grant)", () => {
   });
 
   it("rejects an unknown product WITHOUT granting", async () => {
-    const res = await validateAndGrant("user-1", devReq("money.song.rhythm.unknown", "txn-x"), { store, verifier });
+    const res = await validateAndGrant("user-1", devReq("song.money.alienbeing.unknown", "txn-x"), { store, verifier });
 
     expect(res.valid).toBe(false);
     expect(res.result).toBe("invalid");

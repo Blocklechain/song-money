@@ -1,4 +1,4 @@
-# song.money Rhythm — Token Economy (SPEC §10)
+# song.money — Token Economy (SPEC §10)
 
 Authoritative description of the Phase-3 economy: token kinds, free grants,
 spend-on-publish, unlock permanence, the purchase → verify → grant path, and the

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# scripts/_lib.sh — shared helpers for the song.money Rhythm dev scripts (devx)
+# scripts/_lib.sh — shared helpers for the song.money dev scripts (devx)
 # =============================================================================
 # Sourced by the other scripts. Provides: repo-root resolution, env loading,
 # logging, tool checks, and Postgres readiness/DB helpers. Everything is

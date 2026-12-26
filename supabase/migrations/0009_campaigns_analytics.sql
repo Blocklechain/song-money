@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0009_campaigns_analytics.sql
+-- song.money — 0009_campaigns_analytics.sql
 -- Phase-6 artist campaign platform & analytics (SPEC §11, §12, §21 Phase 6).
 --
 -- Owned by the Phase-6 backend-foundation agent. ONLY genuinely-new structure

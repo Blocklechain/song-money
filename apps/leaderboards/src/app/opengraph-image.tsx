@@ -32,7 +32,7 @@ export default function OgImage() {
               background: "linear-gradient(135deg, #8b5cf6, #22d3ee, #ec4899)",
             }}
           />
-          <div style={{ fontSize: 34, fontWeight: 800, color: "#b7b4d8" }}>song.money Rhythm</div>
+          <div style={{ fontSize: 34, fontWeight: 800, color: "#b7b4d8" }}>song.money</div>
         </div>
         <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.05, letterSpacing: "-0.03em" }}>
           Leaderboards

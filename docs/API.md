@@ -1,4 +1,4 @@
-# song.money Rhythm — API Reference
+# song.money — API Reference
 
 The backend is a **Hono** REST API (`services/api`), module-per-folder and
 auto-mounted (see `services/api/src/modules/README.md`). Every request/response

@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for the song.money Rhythm integration tests (devx).
+"""Shared pytest fixtures for the song.money integration tests (devx).
 
 Provides environment loading (so `pytest` works whether or not it was launched
 via scripts/e2e.sh), an isolated ephemeral TEST database built from the dev auth

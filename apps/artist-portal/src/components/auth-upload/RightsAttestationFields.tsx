@@ -67,7 +67,7 @@ export function RightsAttestationFields({
           checked={value.authorized_to_publish}
           onChange={(e) => onChange({ ...value, authorized_to_publish: e.target.checked })}
         />
-        <span>I am authorized to publish it on song.money Rhythm.</span>
+        <span>I am authorized to publish it on song.money.</span>
       </label>
       <label className="attestation__row">
         <input

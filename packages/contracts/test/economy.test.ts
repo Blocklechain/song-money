@@ -85,7 +85,7 @@ describe("StoreProduct (SPEC §10)", () => {
   it("models a token product and an entitlement product", () => {
     const tokens = StoreProduct.parse({
       sku: "unlock_token_10",
-      apple_product_id: "money.song.rhythm.tokens.unlock.10",
+      apple_product_id: "song.money.alienbeing.tokens.unlock.10",
       kind: "unlock",
       token_amount: 10,
       price_usd_cents: 100,
@@ -98,7 +98,7 @@ describe("StoreProduct (SPEC §10)", () => {
 
     const ent = StoreProduct.parse({
       sku: "super_upload",
-      apple_product_id: "money.song.rhythm.entitlement.super_upload",
+      apple_product_id: "song.money.alienbeing.entitlement.super_upload",
       entitlement: "super_upload",
       price_usd_cents: 1999,
       price_display: "$19.99",
@@ -115,14 +115,14 @@ describe("IapValidateRequest (SPEC §10)", () => {
   it("requires a signed transaction or a receipt", () => {
     expect(
       IapValidateRequest.safeParse({
-        product_id: "money.song.rhythm.tokens.unlock.10",
+        product_id: "song.money.alienbeing.tokens.unlock.10",
         transaction_id: "2000000000000001",
       }).success,
     ).toBe(false);
 
     expect(
       IapValidateRequest.safeParse({
-        product_id: "money.song.rhythm.tokens.unlock.10",
+        product_id: "song.money.alienbeing.tokens.unlock.10",
         transaction_id: "2000000000000001",
         signed_transaction: "eyJ...jws",
       }).success,

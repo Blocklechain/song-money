@@ -1,7 +1,7 @@
 # apps/leaderboards — Public Leaderboards (Next.js)
 
 **Phase 4 — the public, read-only competitive surface (SPEC §2C).** Server-rendered,
-fast, mobile-friendly, SEO-indexable rankings for song.money Rhythm.
+fast, mobile-friendly, SEO-indexable rankings for song.money.
 
 Scores shown here are the **server-recomputed** scores (SPEC §16, `docs/SCORING.md`,
 `docs/LEADERBOARDS.md`) — flagged/removed entries are hidden upstream by the API, so

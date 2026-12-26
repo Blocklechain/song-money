@@ -2,7 +2,7 @@
   "name": "@songmoney/leaderboards",
   "version": "0.1.0",
   "private": true,
-  "description": "song.money Rhythm — public read-only leaderboards website (Next.js, SPEC §2C / §21 Phase 4)",
+  "description": "song.money — public read-only leaderboards website (Next.js, SPEC §2C / §21 Phase 4)",
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3002",

@@ -1,4 +1,4 @@
-# SmTheme — song.money Rhythm brand tokens + small style helpers (SPEC §2/§3).
+# SmTheme — song.money brand tokens + small style helpers (SPEC §2/§3).
 #
 # Deep black / midnight backgrounds; electric violet, cyan, magenta accents; bold
 # type; selective glass-like panels. Shared by the Phase-3 catalog/wallet/store

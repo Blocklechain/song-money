@@ -1,6 +1,6 @@
 # `auth` module (SPEC §14)
 
-Accounts & authentication for song.money Rhythm, mounted at `/auth` by the
+Accounts & authentication for song.money, mounted at `/auth` by the
 folder auto-loader. One account carries BOTH player and artist capabilities
 (the `is_artist` flag flips when an artist profile is created — never a second
 account system). Backed by **Supabase Auth** (credentials, sessions, email
@@ -63,7 +63,7 @@ Read via `config.ts` (not the shared `env.ts`, which this agent may not edit).
 | `AUTH_SIGNUP_GRANTS` | `true` | Apply the 10 upload / 100 unlock free grants on signup |
 | `AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` | If true, new emails start unconfirmed |
 | `AUTH_WEBAUTHN_RP_ID` | `localhost` | Relying-party ID (registrable domain) |
-| `AUTH_WEBAUTHN_RP_NAME` | `song.money Rhythm` | RP display name |
+| `AUTH_WEBAUTHN_RP_NAME` | `song.money` | RP display name |
 | `AUTH_WEBAUTHN_ORIGINS` | `API_CORS_ORIGINS` | Comma-separated allowed origins |
 | `AUTH_WEBAUTHN_CHALLENGE_TTL_SECONDS` | `300` | Ceremony challenge TTL |
 

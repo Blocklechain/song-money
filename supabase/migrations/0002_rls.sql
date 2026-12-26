@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0002_rls.sql
+-- song.money — 0002_rls.sql
 -- Row-Level Security (SPEC §17, §19; DATA_MODEL.md "RLS summary").
 --
 -- The API uses the service-role key (BYPASSRLS) and asserts ownership in code.

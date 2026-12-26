@@ -1,4 +1,4 @@
-# Scoring — song.money Rhythm
+# Scoring — song.money
 
 > **Finalized in Phase 2 (Playable Core).** The judgment windows, score weights,
 > accuracy/combo split, and grade thresholds below are the model actually

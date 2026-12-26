@@ -1,4 +1,4 @@
-# Release Checklist — song.money Rhythm (App Store / TestFlight)
+# Release Checklist — song.money (App Store / TestFlight)
 
 The single **go-live gate** for SPEC §21.7 acceptance: *"production-ready
 TestFlight build with functioning backend and documented release procedures."*
@@ -100,7 +100,7 @@ step — no faked signed build, upload, or purchase; SPEC §22/§24/§27).
       preset filled from the `.example`.
 - [ ] **GATED:** Godot 4.7.2 iOS export templates installed on the build machine.
 - [ ] **GATED:** Apple Distribution certificate + provisioning profile for
-      `money.song.rhythm` installed; Team ID in `export_presets.cfg` +
+      `song.money.alienbeing` installed; Team ID in `export_presets.cfg` +
       `ExportOptions.plist`.
 - [ ] **GATED:** archive built and validated (`xcodebuild archive` /
       `-exportArchive`) — PROVISIONING §7.

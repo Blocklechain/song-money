@@ -1,16 +1,17 @@
 name: iOS → TestFlight
 
-# song.money Rhythm — build the Godot iOS app on a macOS runner (which has full
+# song.money — build the Godot iOS app on a macOS runner (which has full
 # Xcode) and upload it to TestFlight. This is the CI path to TestFlight that needs
 # NO local Xcode and never exposes your Apple credentials to anyone: they live
 # only as encrypted GitHub Secrets, decoded on the runner at build time.
 #
 # ┌─ WHAT YOU MUST DO FIRST (one time, on your side — cannot be automated) ─────┐
-# │ 1. Enroll in the Apple Developer Program (money.song.rhythm team).          │
-# │ 2. In App Store Connect, create the app record (bundle id money.song.rhythm)│
-# │    and the 3 IAP products (see docs/appstore/LISTING.md).                   │
-# │ 3. Create an Apple Distribution certificate (.p12) and an App Store         │
-# │    provisioning profile for money.song.rhythm (.mobileprovision).           │
+# │ Bundle id: song.money.alienbeing   App name: song.money                     │
+# │ 1. Enroll in the Apple Developer Program.                                   │
+# │ 2. In App Store Connect: create the app record + the 3 IAP products         │
+# │    (see docs/appstore/LISTING.md).                                          │
+# │ 3. Create an Apple Distribution certificate (.p12) + an App Store           │
+# │    provisioning profile for the bundle id (.mobileprovision).               │
 # │ 4. Create an App Store Connect API key (.p8) with "App Manager" access.     │
 # │ 5. Add the GitHub Secrets listed in docs/appstore/TESTFLIGHT_CI.md.         │
 # └─────────────────────────────────────────────────────────────────────────────┘
@@ -34,7 +35,7 @@ on:
 # upload. github.run_number is monotonic, so each run gets a fresh one.
 env:
   GODOT_VERSION: "4.7.2"
-  BUNDLE_ID: "money.song.rhythm"
+  BUNDLE_ID: "song.money.alienbeing"
   # Godot scheme/target name for the generated Xcode project (binary name).
   SCHEME: "songmoney-rhythm"
   # Modern code-sign identity. If your distribution cert is the legacy type,

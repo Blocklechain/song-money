@@ -32,7 +32,7 @@ import type { IapResult } from "@songmoney/contracts";
 // --- seed products (byte-equal to supabase/migrations/0003_seed.sql) ---------
 const UNLOCK_10: TokenProductRow = {
   sku: "unlock_token_10",
-  apple_product_id: "money.song.rhythm.tokens.unlock.10",
+  apple_product_id: "song.money.alienbeing.tokens.unlock.10",
   kind: "unlock",
   entitlement: null,
   token_amount: 10,
@@ -41,7 +41,7 @@ const UNLOCK_10: TokenProductRow = {
 };
 const SUPER_UPLOAD: TokenProductRow = {
   sku: "super_upload",
-  apple_product_id: "money.song.rhythm.entitlement.super_upload",
+  apple_product_id: "song.money.alienbeing.entitlement.super_upload",
   kind: null,
   entitlement: "super_upload",
   token_amount: null,

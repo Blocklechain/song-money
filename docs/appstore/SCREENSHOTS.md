@@ -1,9 +1,9 @@
-<!-- song.money Rhythm — screenshot & preview plan (Phase-7 Release build).
+<!-- song.money — screenshot & preview plan (Phase-7 Release build).
      Screenshots are captured from the REAL game (SPEC §3). Never mock a feature
      the app does not have. Exact pixel sizes are GATED: confirm the current App
      Store Connect requirements at submission time, as Apple changes them. -->
 
-# App Store Screenshots & Preview — song.money Rhythm
+# App Store Screenshots & Preview — song.money
 
 > **DRAFT.** Capture plan + per-size shot list. All frames come from the real
 > build. Pixel dimensions marked `(verify)` must be re-confirmed in App Store

@@ -1,5 +1,5 @@
 /**
- * Typed client for the song.money Rhythm API (services/api) used by the Artist
+ * Typed client for the song.money API (services/api) used by the Artist
  * Portal (SPEC §2B / §17).
  *
  * Contracts are the single source of truth: every request body and every

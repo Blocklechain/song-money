@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Songs",
   description:
-    "Browse every published song.money Rhythm track and jump into its leaderboard — global best times and per-difficulty rankings.",
+    "Browse every published song.money track and jump into its leaderboard — global best times and per-difficulty rankings.",
   alternates: { canonical: "/songs" },
 };
 

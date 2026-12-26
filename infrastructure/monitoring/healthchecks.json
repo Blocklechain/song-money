@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Health / uptime check definitions for song.money Rhythm (SPEC §21 phase-7 monitoring).",
+    "Health / uptime check definitions for song.money (SPEC §21 phase-7 monitoring).",
     "Vendor-neutral: feed these into whatever synthetic-check provider the owner uses",
     "(BetterStack / UptimeRobot / Pingdom / a k8s probe). Hosts are placeholders —",
     "substitute the production domains at deploy time. No secrets here."

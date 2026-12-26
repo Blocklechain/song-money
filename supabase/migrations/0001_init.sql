@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0001_init.sql
+-- song.money — 0001_init.sql
 -- Phase 1 database foundation (SPEC §19, DATA_MODEL.md).
 --
 -- Target: Supabase Postgres (which provides the `auth` schema, `auth.uid()`,

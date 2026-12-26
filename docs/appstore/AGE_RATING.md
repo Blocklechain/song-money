@@ -1,10 +1,10 @@
-<!-- song.money Rhythm — Age Rating questionnaire record (Phase-7 Release build).
+<!-- song.money — Age Rating questionnaire record (Phase-7 Release build).
      Apple moved to the current age-rating system (13+/16+/18+ bands with
      capability questions) in 2025-26; the exact label Apple computes is recorded
      only after you answer in App Store Connect. Record the answers + rationale
      here so the decision is auditable and consistent with the UGC controls. -->
 
-# Age Rating — song.money Rhythm
+# Age Rating — song.money
 
 > **DRAFT.** These are the recommended answers to Apple's age-rating
 > questionnaire with the rationale for each, cross-checked against what the app

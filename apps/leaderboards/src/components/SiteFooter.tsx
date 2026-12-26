@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer__inner">
         <div>
-          <strong>song.money Rhythm</strong> — competitive leaderboards.
+          <strong>song.money</strong> — competitive leaderboards.
           <br />
           Scores are recomputed server-side from gameplay for competitive integrity.
         </div>

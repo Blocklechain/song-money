@@ -92,7 +92,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
     requireEmailVerification: envBool("AUTH_REQUIRE_EMAIL_VERIFICATION", false),
     webauthn: {
       rpID: envStr("AUTH_WEBAUTHN_RP_ID", "localhost"),
-      rpName: envStr("AUTH_WEBAUTHN_RP_NAME", "song.money Rhythm"),
+      rpName: envStr("AUTH_WEBAUTHN_RP_NAME", "song.money"),
       origins,
       challengeTtlSeconds: envInt("AUTH_WEBAUTHN_CHALLENGE_TTL_SECONDS", 300),
     },

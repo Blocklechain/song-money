@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0004_verify.sql
+-- song.money — 0004_verify.sql
 -- SQL-level verification of the DB-LEVEL invariants SPEC §19/§23 require. This
 -- file is GUC-GATED: it is a NO-OP during normal migrate / `supabase db reset`
 -- and runs its assertions only when the session opts in:

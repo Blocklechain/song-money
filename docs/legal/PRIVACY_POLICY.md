@@ -1,5 +1,5 @@
 <!--
-  song.money Rhythm — Privacy Policy (Phase-7 Legal/Policy build).
+  song.money — Privacy Policy (Phase-7 Legal/Policy build).
   DRAFT — REVIEW WITH COUNSEL BEFORE SUBMISSION OR PUBLICATION.
   Placeholders in {{double braces}} are owner-provided (SPEC §25) and must NOT
   be committed with real values. This document was written to match the app's
@@ -7,16 +7,16 @@
   sync with docs/appstore/APP_PRIVACY.md (Apple's App Privacy nutrition label).
 -->
 
-# Privacy Policy — song.money Rhythm
+# Privacy Policy — song.money
 
 > **DRAFT — review with counsel before submission.** This policy describes what
-> the song.money Rhythm app and its backend services actually collect and do. It
+> the song.money app and its backend services actually collect and do. It
 > is kept deliberately consistent with `docs/appstore/APP_PRIVACY.md`. The legal
 > entity, jurisdiction, contact addresses and hosting URLs in `{{braces}}` are
 > provided by the owner before publication.
 
 **Effective date:** `{{EFFECTIVE_DATE}}`
-**Who controls your data:** `{{LEGAL_ENTITY}}` ("we", "us", "song.money Rhythm")
+**Who controls your data:** `{{LEGAL_ENTITY}}` ("we", "us", "song.money")
 **Privacy contact:** `{{PRIVACY_CONTACT_EMAIL}}`
 **Governing law / jurisdiction:** `{{GOVERNING_LAW}}`
 
@@ -24,7 +24,7 @@
 
 ## 1. Who we are
 
-song.money Rhythm is a mobile rhythm game and companion artist web portal.
+song.money is a mobile rhythm game and companion artist web portal.
 Independent artists upload their own original master recordings and artwork; the
 service analyzes each master and generates playable rhythm-game charts; players
 discover, unlock and play that music and compete on leaderboards. This policy
@@ -192,7 +192,7 @@ provide the service and meet legal obligations.
 
 ## 8. Children
 
-song.money Rhythm is not directed to children under the age required by our Terms
+song.money is not directed to children under the age required by our Terms
 and the app's age rating (see `docs/appstore/AGE_RATING.md`). Because the catalog
 is user-generated, the app carries an age rating consistent with moderated UGC. We
 do not knowingly collect personal data from children below the applicable age. If

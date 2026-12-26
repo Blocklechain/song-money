@@ -237,7 +237,7 @@ def test_iap_dev_purchase_credits_purchased_bucket_and_dedupes_duplicate(test_db
     economy.signup_grant(test_db, player["user_id"])
     assert economy.read_balance(test_db, player["user_id"], "unlock").purchased == 0
 
-    product = economy.find_product(test_db, "money.song.rhythm.tokens.unlock.10")
+    product = economy.find_product(test_db, "song.money.alienbeing.tokens.unlock.10")
     assert product and product["kind"] == "unlock" and product["token_amount"] == 10
 
     txid = "DEV-TXN-UNLOCK-0001"
@@ -263,7 +263,7 @@ def test_iap_dev_purchase_credits_purchased_bucket_and_dedupes_duplicate(test_db
 def test_iap_super_upload_entitlement_grant_is_idempotent(test_db: Pg):
     artist = economy.create_user(test_db, is_artist=True, label="SuperArtist")
     economy.signup_grant(test_db, artist["user_id"])
-    product = economy.find_product(test_db, "money.song.rhythm.entitlement.super_upload")
+    product = economy.find_product(test_db, "song.money.alienbeing.entitlement.super_upload")
     assert product and product["entitlement"] == "super_upload"
 
     txid = "DEV-TXN-SUPER-0001"
@@ -287,7 +287,7 @@ def test_iap_super_upload_entitlement_grant_is_idempotent(test_db: Pg):
 def test_iap_invalid_receipt_grants_nothing(test_db: Pg):
     player = economy.create_user(test_db, is_artist=False, label="BadReceiptPlayer")
     economy.signup_grant(test_db, player["user_id"])
-    product = economy.find_product(test_db, "money.song.rhythm.tokens.unlock.10")
+    product = economy.find_product(test_db, "song.money.alienbeing.tokens.unlock.10")
 
     # A non-sandbox / mismatched receipt is rejected by the verifier (no grant).
     bad = economy.iap_validate_and_grant(

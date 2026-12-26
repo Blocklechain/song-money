@@ -2,7 +2,7 @@
   "name": "songmoney-rhythm",
   "version": "0.1.0",
   "private": true,
-  "description": "song.money Rhythm — artist-powered mobile rhythm gaming platform (monorepo)",
+  "description": "song.money — artist-powered mobile rhythm gaming platform (monorepo)",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20.11.0"

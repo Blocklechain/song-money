@@ -12,7 +12,7 @@ signing or upload and will error out telling you which gated step is missing.
 | `Fastfile` | `testflight_upload`, `signing` lanes (stubbed) | iOS Release agent, after Apple creds (GATED) |
 
 ## Prerequisites (GATED — cannot be done by an agent)
-- Apple Developer Program membership + App Store Connect app (`money.song.rhythm`).
+- Apple Developer Program membership + App Store Connect app (`song.money.alienbeing`).
 - App Store Connect **API key** (`.p8`) for `app_store_connect_api_key`, provided
   via env (`APPLE_KEY_ID`, `APPLE_ISSUER_ID`, `APPLE_PRIVATE_KEY_PATH`) — see
   `infrastructure/env/env.apple.example`. The `.p8` is **never committed**

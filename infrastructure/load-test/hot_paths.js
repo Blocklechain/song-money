@@ -1,5 +1,5 @@
 /**
- * k6 load test for the song.money Rhythm API hot paths (SPEC §20 performance,
+ * k6 load test for the song.money API hot paths (SPEC §20 performance,
  * §21 phase-7 "load testing"). This is the PREFERRED harness when k6 is
  * installed (`brew install k6`); `loadtest.mjs` is the zero-dependency fallback
  * that mirrors it.

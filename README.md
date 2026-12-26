@@ -1,4 +1,4 @@
-# song.money Rhythm
+# song.money
 
 A mobile-first **rhythm gaming platform** where independent artists turn their original music into
 playable rhythm games, and players discover music through competitive gameplay. Artists upload

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const player = await getPlayer(handle);
   if (!player) return { title: "Player not found" };
   const title = `${player.handle} — player profile`;
-  const description = `${player.handle} on song.money Rhythm: ${player.stats.rank_tier} tier, level ${player.stats.level}, ${player.stats.full_combos} full combos. See their best ranked scores.`;
+  const description = `${player.handle} on song.money: ${player.stats.rank_tier} tier, level ${player.stats.level}, ${player.stats.full_combos} full combos. See their best ranked scores.`;
   return {
     title,
     description,

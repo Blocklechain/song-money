@@ -17,9 +17,9 @@ Products (from `token_products`, seeded in `0003_seed.sql`):
 
 | sku | apple_product_id | grant | price |
 |---|---|---|---|
-| `upload_token_1` | `money.song.rhythm.tokens.upload.1` | +1 upload token | $1.00 |
-| `unlock_token_10` | `money.song.rhythm.tokens.unlock.10` | +10 unlock tokens | $1.00 |
-| `super_upload` | `money.song.rhythm.entitlement.super_upload` | super-upload entitlement | $19.99 |
+| `upload_token_1` | `song.money.alienbeing.tokens.upload.1` | +1 upload token | $1.00 |
+| `unlock_token_10` | `song.money.alienbeing.tokens.unlock.10` | +10 unlock tokens | $1.00 |
+| `super_upload` | `song.money.alienbeing.entitlement.super_upload` | super-upload entitlement | $19.99 |
 
 ## The verification SEAM (reality gate)
 

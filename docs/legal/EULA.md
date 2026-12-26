@@ -1,5 +1,5 @@
 <!--
-  song.money Rhythm — EULA (Phase-7 Legal/Policy build).
+  song.money — EULA (Phase-7 Legal/Policy build).
   DRAFT — REVIEW WITH COUNSEL BEFORE SUBMISSION OR PUBLICATION.
   {{double braces}} = owner-provided.
 
@@ -13,10 +13,10 @@
   items) and §4 (UGC / Guideline 1.2), which the Standard EULA does not cover.
 -->
 
-# End User License Agreement (EULA) — song.money Rhythm
+# End User License Agreement (EULA) — song.money
 
 > **DRAFT — review with counsel before submission.** This EULA is the agreement
-> between you (the end user) and `{{LEGAL_ENTITY}}` for the song.money Rhythm iOS
+> between you (the end user) and `{{LEGAL_ENTITY}}` for the song.money iOS
 > application (the "Licensed Application"). It supplements, and where it conflicts
 > with user content and purchases is controlled by, the
 > [Terms of Service](./TERMS_OF_SERVICE.md).

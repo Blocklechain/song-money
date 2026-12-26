@@ -49,7 +49,7 @@ var _frames_done := false
 
 # ---------------------------------------------------------------------------
 func _initialize() -> void:
-	print("== song.money Rhythm — Phase-5 visualizer acceptance harness ==")
+	print("== song.money — Phase-5 visualizer acceptance harness ==")
 	print("   modes: %s" % str(VisualizerMode.ALL))
 	for mode in VisualizerMode.ALL:
 		_check_mode(mode)

@@ -121,11 +121,11 @@ class DevStoreKitBridge:
 
 	func _default_products() -> Array:
 		return [
-			StoreKitProduct.make("money.song.rhythm.tokens.upload.1", "1 Upload Token",
+			StoreKitProduct.make("song.money.alienbeing.tokens.upload.1", "1 Upload Token",
 				"$1.00", StoreKitProduct.TYPE_CONSUMABLE, 100, "Publish one more song."),
-			StoreKitProduct.make("money.song.rhythm.tokens.unlock.10", "10 Unlock Tokens",
+			StoreKitProduct.make("song.money.alienbeing.tokens.unlock.10", "10 Unlock Tokens",
 				"$1.00", StoreKitProduct.TYPE_CONSUMABLE, 100, "Permanently unlock 10 songs."),
-			StoreKitProduct.make("money.song.rhythm.entitlement.super_upload", "Super Upload",
+			StoreKitProduct.make("song.money.alienbeing.entitlement.super_upload", "Super Upload",
 				"$19.99", StoreKitProduct.TYPE_NON_CONSUMABLE, 1999,
 				"One-time bulk-publish your whole catalog."),
 		]

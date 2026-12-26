@@ -21,18 +21,18 @@ signing assets, exports a **signed** `.ipa`, and uploads it to TestFlight via fa
 1. **Apple Developer Program** — enroll ($99/yr). Note your **Team ID** (10 chars,
    App Store Connect → Membership).
 2. **App record** — App Store Connect → Apps → **+** → New App. Bundle ID
-   **`money.song.rhythm`**, name **song.money Rhythm**. (Register the bundle ID in
+   **`song.money.alienbeing`**, name **song.money**. (Register the bundle ID in
    the Developer portal → Identifiers first if it isn't listed.)
 3. **IAP products** — create the three consumables/non-consumable from
    [`LISTING.md`](./LISTING.md):
-   - `money.song.rhythm.tokens.upload.1` — $1.00, consumable
-   - `money.song.rhythm.tokens.unlock.10` — $1.00, consumable
-   - `money.song.rhythm.entitlement.super_upload` — $19.99, non-consumable
+   - `song.money.alienbeing.tokens.upload.1` — $1.00, consumable
+   - `song.money.alienbeing.tokens.unlock.10` — $1.00, consumable
+   - `song.money.alienbeing.entitlement.super_upload` — $19.99, non-consumable
 4. **Distribution certificate** — Developer portal → Certificates → **Apple
    Distribution**. Download it, open in Keychain Access, then **export the cert +
    private key as a `.p12`** (set a password — you'll store it as a secret).
 5. **Provisioning profile** — Developer portal → Profiles → **App Store** →
-   app id `money.song.rhythm` → the distribution cert above. Download the
+   app id `song.money.alienbeing` → the distribution cert above. Download the
    `.mobileprovision`.
 6. **App Store Connect API key** — Users and Access → **Integrations** → App Store
    Connect API → **+**. Role **App Manager**. Download the `.p8` **once** (Apple
@@ -71,7 +71,7 @@ Repo → Settings → Secrets and variables → **Actions** → New repository s
 
 | Symptom | Fix |
 |---|---|
-| `No profiles for 'money.song.rhythm' were found` / codesign identity mismatch | Your cert is the legacy type — set `SIGN_IDENTITY: "iPhone Distribution"` in the workflow `env:`. |
+| `No profiles for 'song.money.alienbeing' were found` / codesign identity mismatch | Your cert is the legacy type — set `SIGN_IDENTITY: "iPhone Distribution"` in the workflow `env:`. |
 | `scheme songmoney-rhythm not found` | Change `SCHEME` in the workflow `env:` to match the target name Godot generated (open the generated `.xcodeproj` once, or check `ios/build/`). |
 | `setup-godot` can't find version 4.7.2 | Set `GODOT_VERSION` in the workflow `env:` to the Godot version you actually ship. |
 | Upload rejected: build number already used | Shouldn't happen (run_number is monotonic); if you re-ran an old run, trigger a fresh run. |

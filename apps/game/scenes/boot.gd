@@ -8,7 +8,7 @@
 extends Control
 
 func _ready() -> void:
-	print("[boot] song.money Rhythm — Godot %s" % Engine.get_version_info().get("string", "?"))
+	print("[boot] song.money — Godot %s" % Engine.get_version_info().get("string", "?"))
 	print("[boot] autoloads: SignalBus=%s CalibrationStore=%s Conductor=%s Judge=%s ScoreKeeper=%s GameFlow=%s" % [
 		get_node_or_null("/root/SignalBus") != null,
 		get_node_or_null("/root/CalibrationStore") != null,

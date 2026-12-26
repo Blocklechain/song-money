@@ -1,9 +1,9 @@
-<!-- song.money Rhythm — App Review notes (Phase-7 Release build).
+<!-- song.money — App Review notes (Phase-7 Release build).
      Becomes "App Review Information" + "Notes" in App Store Connect. NEVER put
      real credentials here; the demo-account password is entered in App Store
      Connect only. Content verified against the codebase (2026-12). -->
 
-# App Review Notes — song.money Rhythm
+# App Review Notes — song.money
 
 > **DRAFT.** These notes let an Apple reviewer exercise every gated feature.
 > `{{braces}}` are owner-provided at submission. The demo password is entered

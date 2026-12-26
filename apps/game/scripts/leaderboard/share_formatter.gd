@@ -57,13 +57,13 @@ static func share_text(result: ScoreDTO.ShareableResult) -> String:
 		line += " · PERFECT PLAY"
 	elif result.full_combo:
 		line += " · FULL COMBO"
-	line += " on song.money Rhythm!"
+	line += " on song.money!"
 	return line
 
 # A ready-to-share payload: title, text, url (what a native share-sheet needs).
 static func share_payload(result: ScoreDTO.ShareableResult, base := "") -> Dictionary:
 	return {
-		"title": "song.money Rhythm",
+		"title": "song.money",
 		"text": share_text(result),
 		"url": share_url(result, base),
 	}

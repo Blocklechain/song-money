@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dependency-free load driver for the song.money Rhythm API (SPEC §20
+ * Dependency-free load driver for the song.money API (SPEC §20
  * performance, §21 phase-7 "load testing"). Uses Node 20's built-in global
  * `fetch` — NO npm install, so it runs anywhere Node runs even when k6 is not
  * available (the k6 script `hot_paths.js` is the preferred harness when k6 is

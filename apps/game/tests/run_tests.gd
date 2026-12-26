@@ -26,7 +26,7 @@ func _run() -> int:
 	var failed := 0
 	var load_errors := 0
 
-	print("== song.money Rhythm — headless tests ==")
+	print("== song.money — headless tests ==")
 	for path in files:
 		var script: Script = load(path)
 		if script == null:

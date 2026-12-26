@@ -1,4 +1,4 @@
-# song.money Rhythm — fastlane Fastfile (SPEC §13, §21.7 iOS release).
+# song.money — fastlane Fastfile (SPEC §13, §21.7 iOS release).
 #
 # The build/export steps that produce an .ipa run OUTSIDE fastlane and are GATED
 # on the Apple toolchain + the owner's account (full Xcode, a signing identity, a

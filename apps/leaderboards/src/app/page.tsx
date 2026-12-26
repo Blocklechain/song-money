@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Global rankings",
   description:
-    "The top players across every song.money Rhythm chart. Server-verified high scores, updated as new runs land.",
+    "The top players across every song.money chart. Server-verified high scores, updated as new runs land.",
   alternates: { canonical: "/" },
 };
 
@@ -25,7 +25,7 @@ export default async function HomePage() {
   return (
     <div className="container">
       <section className="hero">
-        <p className="eyebrow">song.money Rhythm · Global leaderboard</p>
+        <p className="eyebrow">song.money · Global leaderboard</p>
         <h1>The world&apos;s best rhythm runs, verified.</h1>
         <p>
           Every ranked score here is recomputed on the server from the actual gameplay, replayed

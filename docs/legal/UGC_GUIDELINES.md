@@ -1,5 +1,5 @@
 <!--
-  song.money Rhythm — UGC Guidelines (Phase-7 Legal/Policy build).
+  song.money — UGC Guidelines (Phase-7 Legal/Policy build).
   DRAFT — REVIEW WITH COUNSEL BEFORE SUBMISSION OR PUBLICATION.
   Describes REAL, implemented controls, verified against the codebase:
     * reports, moderation_actions, user_blocks        (migration 0005)
@@ -10,7 +10,7 @@
   {{double braces}} = owner-provided.
 -->
 
-# User-Generated Content Guidelines — song.money Rhythm
+# User-Generated Content Guidelines — song.money
 
 > **DRAFT — review with counsel before submission.** These Guidelines are part of
 > the [Terms of Service](./TERMS_OF_SERVICE.md). They satisfy the user-content
@@ -53,7 +53,7 @@ Do not upload, publish, or post:
 
 ## 3. Audio ownership (hard rule)
 
-Playable audio in song.money Rhythm **always** comes from the artist's directly
+Playable audio in song.money **always** comes from the artist's directly
 uploaded master recording. Spotify and SoundCloud links are for **discovery only**
 and open the third party's own page. We do not use any Spotify/SoundCloud API,
 OAuth, or credentials, and we never download, extract, scrape, or import playable

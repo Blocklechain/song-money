@@ -15,7 +15,7 @@ export function testConfig(overrides: Partial<AuthConfig> = {}): AuthConfig {
     requireEmailVerification: false,
     webauthn: {
       rpID: "localhost",
-      rpName: "song.money Rhythm (test)",
+      rpName: "song.money (test)",
       origins: [TEST_ORIGIN],
       challengeTtlSeconds: 300,
     },

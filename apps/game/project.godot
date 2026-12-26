@@ -1,4 +1,4 @@
-; song.money Rhythm — mobile four-lane rhythm game (SPEC §2A, §4, §5, §7).
+; song.money — mobile four-lane rhythm game (SPEC §2A, §4, §5, §7).
 ; Pinned to Godot 4.7 (SPEC §17: "Godot 4.7.2 verified present"). Portrait,
 ; mobile renderer. Owned by the architecture lead; build agents must not change
 ; autoloads/input without updating ARCHITECTURE.md.
@@ -7,7 +7,7 @@ config_version=5
 
 [application]
 
-config/name="song.money Rhythm"
+config/name="song.money"
 config/description="Mobile-first four-lane touch rhythm game. Artist-powered catalog, auto-generated charts."
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")

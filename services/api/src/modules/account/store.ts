@@ -233,7 +233,7 @@ export function supabaseAccountStore(): AccountStore {
         const sections: Record<string, unknown> = {
           exported_at: new Date().toISOString(),
           user_id: userId,
-          note: "song.money Rhythm data export. Includes the retained token ledger and purchase records.",
+          note: "song.money data export. Includes the retained token ledger and purchase records.",
         };
         for (const table of EXPORT_USER_TABLES) {
           const keyCol = EXPORT_TABLE_KEY[table] ?? "user_id";

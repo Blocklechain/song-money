@@ -82,7 +82,7 @@ func test_store_buy_disabled_offline_never_fakes_grant() -> void:
 	var store = load(STORE_SCENE).instantiate()
 	await store.load_products()
 	var product := StoreDTO.Product.from_dict({
-		"sku": "unlock_token_10", "apple_product_id": "money.song.rhythm.tokens.unlock.10",
+		"sku": "unlock_token_10", "apple_product_id": "song.money.alienbeing.tokens.unlock.10",
 		"kind": "unlock", "token_amount": 10, "price_usd_cents": 100, "price_display": "$1.00",
 		"title": "10 Unlock Tokens", "description": "", "active": true,
 	})

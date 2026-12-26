@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     template: `%s · ${config.siteName} Artist Portal`,
   },
   description:
-    "Upload your music, launch promotional campaigns, and measure player engagement on song.money Rhythm.",
+    "Upload your music, launch promotional campaigns, and measure player engagement on song.money.",
   applicationName: `${config.siteName} Artist Portal`,
   // The portal is an authenticated console, never a public index.
   robots: { index: false, follow: false },

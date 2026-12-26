@@ -2,7 +2,7 @@
   "name": "@songmoney/artist-portal",
   "version": "0.1.0",
   "private": true,
-  "description": "song.money Rhythm — artist portal (Next.js): uploads, campaign management & analytics (SPEC §2B / §11 / §12 / §15, Phase 6)",
+  "description": "song.money — artist portal (Next.js): uploads, campaign management & analytics (SPEC §2B / §11 / §12 / §15, Phase 6)",
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3001",

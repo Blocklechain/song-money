@@ -87,7 +87,7 @@ func test_purchase_never_fabricated_offline() -> void:
 	await Api.sign_in("dev_player", "pw_123456")
 	Economy.set_provider(StoreProvider.DevStoreProvider.new())
 	var product := StoreDTO.Product.from_dict({
-		"sku": "unlock_token_10", "apple_product_id": "money.song.rhythm.tokens.unlock.10",
+		"sku": "unlock_token_10", "apple_product_id": "song.money.alienbeing.tokens.unlock.10",
 		"kind": "unlock", "token_amount": 10, "price_usd_cents": 100, "price_display": "$1.00",
 		"title": "10 Unlock Tokens", "description": "", "active": true,
 	})

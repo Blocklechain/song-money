@@ -6,7 +6,7 @@ and uploading to TestFlight (SPEC §21.7). Everything here stops exactly at the
 line where the project **owner's Apple Developer account** is required — nothing
 below fakes a signed build, a provisioning profile, or an upload.
 
-> Pinned engine: **Godot 4.7.2** (SPEC §17). Bundle id: `money.song.rhythm`.
+> Pinned engine: **Godot 4.7.2** (SPEC §17). Bundle id: `song.money.alienbeing`.
 > `.gitignore` already ignores `apps/game/export_presets.cfg`, `ios/.build/`,
 > `*.ipa`, `*.xcarchive`, `*.p8`, `*.mobileprovision`, `*.p12` — so no signing
 > material or build output is ever committed.
@@ -47,14 +47,14 @@ and CANNOT be performed or faked by an agent.**
    (`ios/build/songmoney-rhythm.xcodeproj`), the `.pck`, `PrivacyInfo.xcprivacy`
    (`NSPrivacyTracking=false`), the launch-screen storyboard, the Info.plist
    (portrait-only `UISupportedInterfaceOrientations`, `ITSAppUsesNonExemptEncryption
-   =false`, `CFBundleSignature=????`, bundle id `money.song.rhythm`), and the
+   =false`, `CFBundleSignature=????`, bundle id `song.money.alienbeing`), and the
    xcframeworks. It then invokes `xcodebuild archive`, which **requires FULL Xcode**
    (not just Command Line Tools) — that is the first hard GATE, and the step fails
    there with `xcode-select: ... requires Xcode`. No stand-in is substituted.
    `ios/build/` is `.gitignore`d (hundreds of MB of generated binaries).
 
 3. **Signing — GATED (Apple account).** A valid **Distribution certificate** and
-   **provisioning profile** for `money.song.rhythm`, plus the **Team ID**. Put
+   **provisioning profile** for `song.money.alienbeing`, plus the **Team ID**. Put
    the Team ID in `export_presets.cfg` and `ExportOptions.plist`; the certificate
    and profile stay in your Keychain / login — never in the repo.
 

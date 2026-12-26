@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0008_progression_challenges.sql
+-- song.money — 0008_progression_challenges.sql
 -- Phase-5 progression, achievements & challenges (SPEC §9, §16, §21 Phase 5).
 --
 -- Owned by the Phase-5 backend-foundation agent. Progression is SERVER-

@@ -92,7 +92,7 @@ func test_apple_adapter_never_fakes_success() -> void:
 	# honest empty/failed result — never a fabricated success (SPEC §10).
 	var apple := StoreKitBridge.AppleStoreKitBridge.new()
 	assert_false(apple.is_available(), "unavailable, not a silent mock")
-	var res: StoreKitBridge.PurchaseResult = await apple.purchase("money.song.rhythm.tokens.unlock.10")
+	var res: StoreKitBridge.PurchaseResult = await apple.purchase("song.money.alienbeing.tokens.unlock.10")
 	assert_false(res.ok, "cannot start a real purchase in this build")
 	assert_false(res.cancelled, "unavailable is an error, not a user cancel")
 	assert_null(res.transaction, "no fabricated transaction")
@@ -116,20 +116,20 @@ func test_dev_lists_all_products() -> void:
 	var ids: Array = []
 	for p in products:
 		ids.append(p.apple_product_id)
-	assert_true(ids.has("money.song.rhythm.tokens.unlock.10"), "unlock pack present")
-	assert_true(ids.has("money.song.rhythm.entitlement.super_upload"), "super-upload present")
+	assert_true(ids.has("song.money.alienbeing.tokens.unlock.10"), "unlock pack present")
+	assert_true(ids.has("song.money.alienbeing.entitlement.super_upload"), "super-upload present")
 
 func test_dev_lists_products_by_id() -> void:
 	var products := _dev().list_products(
-		PackedStringArray(["money.song.rhythm.entitlement.super_upload", "money.song.rhythm.does_not_exist"]))
+		PackedStringArray(["song.money.alienbeing.entitlement.super_upload", "song.money.alienbeing.does_not_exist"]))
 	assert_eq(products.size(), 1, "only the known id resolves")
-	assert_eq(products[0].apple_product_id, "money.song.rhythm.entitlement.super_upload")
+	assert_eq(products[0].apple_product_id, "song.money.alienbeing.entitlement.super_upload")
 	assert_false(products[0].is_consumable(), "super-upload is a non-consumable entitlement")
 
 func test_dev_configure_products() -> void:
 	var dev := _dev()
 	dev.configure_products([
-		StoreKitProduct.make("money.song.rhythm.tokens.unlock.10", "10 Unlock Tokens", "$1.00"),
+		StoreKitProduct.make("song.money.alienbeing.tokens.unlock.10", "10 Unlock Tokens", "$1.00"),
 	])
 	assert_eq(dev.list_products().size(), 1, "storefront replaced")
 
@@ -137,35 +137,35 @@ func test_dev_configure_products() -> void:
 # purchase -> sandbox transaction
 # ---------------------------------------------------------------------------
 func test_dev_purchase_produces_sandbox_transaction() -> void:
-	var res := _dev().purchase("money.song.rhythm.tokens.unlock.10")
+	var res := _dev().purchase("song.money.alienbeing.tokens.unlock.10")
 	assert_true(res.ok, "dev purchase returns a transaction")
 	assert_false(res.cancelled)
 	var txn := res.transaction
 	assert_not_null(txn)
 	assert_true(txn.is_sandbox, "clearly marked sandbox — never shown as real")
 	assert_eq(txn.environment, StoreKitTransaction.ENV_SANDBOX)
-	assert_eq(txn.product_id, "money.song.rhythm.tokens.unlock.10")
+	assert_eq(txn.product_id, "song.money.alienbeing.tokens.unlock.10")
 	assert_ne(txn.transaction_id, "", "carries a transaction id for server dedupe")
 	assert_true(txn.signed_transaction.begins_with("DEV-SANDBOX."),
 		"receipt is clearly labelled DEV-SANDBOX")
 
 func test_dev_purchase_unknown_product_fails() -> void:
-	var res := _dev().purchase("money.song.rhythm.nope")
+	var res := _dev().purchase("song.money.alienbeing.nope")
 	assert_false(res.ok, "unknown product → no transaction")
 	assert_null(res.transaction)
 
 func test_validate_body_shape() -> void:
-	var res := _dev().purchase("money.song.rhythm.tokens.upload.1")
+	var res := _dev().purchase("song.money.alienbeing.tokens.upload.1")
 	var body := res.transaction.to_validate_body()
 	assert_eq(body["platform"], "apple", "Apple IAP only (SPEC §10)")
-	assert_eq(body["product_id"], "money.song.rhythm.tokens.upload.1")
+	assert_eq(body["product_id"], "song.money.alienbeing.tokens.upload.1")
 	assert_eq(body["environment"], "sandbox")
 	assert_true(body.has("signed_transaction"), "carries the receipt to verify server-side")
 
 func test_sandbox_receipt_round_trips_like_the_server() -> void:
 	# Prove the base64url receipt decodes exactly the way the server's
 	# parseDevReceipt() does, carrying the same ids.
-	var res := _dev().purchase("money.song.rhythm.tokens.unlock.10")
+	var res := _dev().purchase("song.money.alienbeing.tokens.unlock.10")
 	var token: String = res.transaction.signed_transaction
 	var json := StoreKitTransaction._b64url_decode(token.substr("DEV-SANDBOX.".length()))
 	var payload = JSON.parse_string(json)
@@ -181,7 +181,7 @@ func test_dev_purchase_validates_through_mock_api() -> void:
 	var dev := _dev()
 	var api := MockApiClient.new()
 
-	var res := dev.purchase("money.song.rhythm.tokens.unlock.10")
+	var res := dev.purchase("song.money.alienbeing.tokens.unlock.10")
 	assert_true(res.ok, "sandbox purchase produced a transaction")
 
 	# The CLIENT never decides the outcome — it hands the receipt to the server.
@@ -201,7 +201,7 @@ func test_mock_api_rejects_fabricated_receipt() -> void:
 	var api := MockApiClient.new()
 	var body := {
 		"platform": "apple",
-		"product_id": "money.song.rhythm.tokens.unlock.10",
+		"product_id": "song.money.alienbeing.tokens.unlock.10",
 		"transaction_id": "forged-123",
 		"signed_transaction": "totally-not-a-real-receipt",
 		"environment": "sandbox",
@@ -215,7 +215,7 @@ func test_mock_api_dedupes_replayed_transaction() -> void:
 	# Replaying the SAME transaction never re-credits (idempotent, SPEC §10).
 	var dev := _dev()
 	var api := MockApiClient.new()
-	var txn := dev.purchase("money.song.rhythm.tokens.unlock.10").transaction
+	var txn := dev.purchase("song.money.alienbeing.tokens.unlock.10").transaction
 	var first := StoreDTO.ValidateResult.from_dict(api.validate_purchase(txn.to_validate_body()).data)
 	var second := StoreDTO.ValidateResult.from_dict(api.validate_purchase(txn.to_validate_body()).data)
 	assert_eq(first.result, StoreDTO.RESULT_GRANTED, "first grant")
@@ -227,27 +227,27 @@ func test_mock_api_dedupes_replayed_transaction() -> void:
 func test_restore_replays_non_consumable() -> void:
 	var dev := _dev()
 	# Buy the durable super-upload entitlement, then restore it.
-	var bought := dev.purchase("money.song.rhythm.entitlement.super_upload")
+	var bought := dev.purchase("song.money.alienbeing.entitlement.super_upload")
 	assert_true(bought.ok)
 	var restored := dev.restore()
 	assert_eq(restored.size(), 1, "the non-consumable is restorable")
 	var txn: StoreKitTransaction = restored[0]
 	assert_true(txn.restored, "marked as a restore")
-	assert_eq(txn.product_id, "money.song.rhythm.entitlement.super_upload")
+	assert_eq(txn.product_id, "song.money.alienbeing.entitlement.super_upload")
 	assert_eq(txn.original_transaction_id, bought.transaction.original_transaction_id,
 		"restore ties back to the original purchase")
 
 func test_restore_ignores_consumables() -> void:
 	var dev := _dev()
 	# Buying token packs (consumables) leaves nothing to restore.
-	dev.purchase("money.song.rhythm.tokens.unlock.10")
-	dev.purchase("money.song.rhythm.tokens.upload.1")
+	dev.purchase("song.money.alienbeing.tokens.unlock.10")
+	dev.purchase("song.money.alienbeing.tokens.upload.1")
 	assert_eq(dev.restore().size(), 0, "consumables are never restored (already credited)")
 
 func test_restored_transaction_validates_through_mock_api() -> void:
 	var dev := _dev()
 	var api := MockApiClient.new()
-	dev.purchase("money.song.rhythm.entitlement.super_upload")
+	dev.purchase("song.money.alienbeing.entitlement.super_upload")
 	var restored := dev.restore()
 	var api_res := api.validate_purchase(restored[0].to_validate_body())
 	var vr := StoreDTO.ValidateResult.from_dict(api_res.data)

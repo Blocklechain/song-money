@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0007_leaderboards.sql
+-- song.money — 0007_leaderboards.sql
 -- Phase-4 competitive-integrity atomicity + durability (SPEC §16, §21).
 --
 -- Three cross-cutting rootLevelNeeds from docs/LEADERBOARDS.md §8 that need a

@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0005_auth_moderation.sql
+-- song.money — 0005_auth_moderation.sql
 -- Passkeys (WebAuthn) + user-to-user blocking (SPEC §14 auth, §15 moderation).
 --
 -- Tables required by services/api/src/modules/auth (passkey ceremonies) and

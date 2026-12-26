@@ -1,4 +1,4 @@
-# Architecture — song.money Rhythm
+# Architecture — song.money
 
 System overview and the structural decisions every other agent builds on.
 Authoritative product requirements live in [`SPEC.md`](./SPEC.md); this document

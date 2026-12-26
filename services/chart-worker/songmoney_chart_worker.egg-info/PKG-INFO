@@ -1,7 +1,7 @@
 Metadata-Version: 2.4
 Name: songmoney-chart-worker
 Version: 0.1.0
-Summary: song.money Rhythm — audio analysis + automatic chart generation + processing job pipeline (SPEC §6, §18)
+Summary: song.money — audio analysis + automatic chart generation + processing job pipeline (SPEC §6, §18)
 License: UNLICENSED
 Requires-Python: >=3.12
 Requires-Dist: librosa>=0.10.2

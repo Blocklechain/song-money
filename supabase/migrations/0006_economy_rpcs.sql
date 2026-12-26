@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0006_economy_rpcs.sql
+-- song.money — 0006_economy_rpcs.sql
 -- Phase-3 money-path atomicity (SPEC §10).
 --
 -- Two value-moving sequences were previously issued as separate statements from

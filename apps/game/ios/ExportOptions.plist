@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  song.money Rhythm — xcodebuild ExportOptions.plist TEMPLATE (Phase 7 scaffold).
+  song.money — xcodebuild ExportOptions.plist TEMPLATE (Phase 7 scaffold).
 
   TEMPLATE ONLY. Used by `xcodebuild -exportArchive -exportOptionsPlist` after
   Godot generates the Xcode project from the iOS export. Replace __FILL_ME__ with
@@ -34,7 +34,7 @@
     <!-- Map the bundle id to the distribution provisioning profile NAME. -->
     <key>provisioningProfiles</key>
     <dict>
-        <key>money.song.rhythm</key>
+        <key>song.money.alienbeing</key>
         <string>__FILL_ME__</string>
     </dict>
 </dict>

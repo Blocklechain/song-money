@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const song = await getSong(songId);
   if (!song) return { title: "Song not found" };
   const title = `${song.title} — ${song.artist.display_name}`;
-  const description = `Leaderboard for “${song.title}” by ${song.artist.display_name} on song.money Rhythm. See the top ranked scores across every difficulty.`;
+  const description = `Leaderboard for “${song.title}” by ${song.artist.display_name} on song.money. See the top ranked scores across every difficulty.`;
   return {
     title,
     description,

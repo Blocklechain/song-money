@@ -1,4 +1,4 @@
-# Abuse-prevention review — song.money Rhythm API
+# Abuse-prevention review — song.money API
 
 SPEC §16 (anti-abuse) · §14 (accounts) · §18 (processing). A review of the rate
 limiting + abuse surfaces as they stand, what is already hardened, and the

@@ -4,7 +4,7 @@ import { formatAccuracy, formatDifficulty, formatRank, formatScore } from "@/lib
 import { config } from "@/lib/config";
 
 export const runtime = "nodejs";
-export const alt = "Ranked result — song.money Rhythm";
+export const alt = "Ranked result — song.money";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -60,7 +60,7 @@ export default async function ResultOgImage({ params }: { params: Promise<{ id: 
                 background: "linear-gradient(135deg, #8b5cf6, #22d3ee, #ec4899)",
               }}
             />
-            <div style={{ fontSize: 28, fontWeight: 800, color: "#b7b4d8" }}>song.money Rhythm</div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: "#b7b4d8" }}>song.money</div>
           </div>
           <div
             style={{

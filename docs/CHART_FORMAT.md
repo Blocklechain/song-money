@@ -1,4 +1,4 @@
-# Chart Format — song.money Rhythm
+# Chart Format — song.money
 
 The authoritative on-disk/on-wire shape of a generated rhythm chart (SPEC §6).
 The **schema of record** is `packages/contracts` (`Chart`, `ChartNote`); the

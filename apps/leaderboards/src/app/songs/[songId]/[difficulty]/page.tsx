@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const song = await getSong(songId);
   if (!song || !diff) return { title: "Leaderboard not found" };
   const title = `${song.title} — ${formatDifficulty(diff)} leaderboard`;
-  const description = `Top ${formatDifficulty(diff)} scores for “${song.title}” by ${song.artist.display_name} on song.money Rhythm.`;
+  const description = `Top ${formatDifficulty(diff)} scores for “${song.title}” by ${song.artist.display_name} on song.money.`;
   return {
     title,
     description,

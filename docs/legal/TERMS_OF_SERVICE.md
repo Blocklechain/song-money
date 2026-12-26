@@ -1,11 +1,11 @@
 <!--
-  song.money Rhythm — Terms of Service (Phase-7 Legal/Policy build).
+  song.money — Terms of Service (Phase-7 Legal/Policy build).
   DRAFT — REVIEW WITH COUNSEL BEFORE SUBMISSION OR PUBLICATION.
   {{double braces}} = owner-provided (SPEC §25); never commit real values.
   Written to match the app's ACTUAL behavior (verified against the codebase).
 -->
 
-# Terms of Service — song.money Rhythm
+# Terms of Service — song.money
 
 > **DRAFT — review with counsel before submission.** The disclaimer, limitation
 > of liability, indemnity, arbitration/class-action-waiver and governing-law
@@ -21,7 +21,7 @@
 
 ## 1. Acceptance & eligibility
 
-By creating an account or using song.money Rhythm (the "Service") you agree to
+By creating an account or using song.money (the "Service") you agree to
 these Terms, our [Privacy Policy](./PRIVACY_POLICY.md), our
 [UGC Guidelines](./UGC_GUIDELINES.md), and the applicable End User License
 Agreement (see [EULA](./EULA.md)). If you do not agree, do not use the Service.

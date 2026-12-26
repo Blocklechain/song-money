@@ -1,4 +1,4 @@
-# Progression, Achievements & Challenges — song.money Rhythm (Phase 5, SPEC §9)
+# Progression, Achievements & Challenges — song.money (Phase 5, SPEC §9)
 
 The authoritative spec for how players earn XP, levels, ranks, stars,
 achievements and challenge rewards. Progression is **server-authoritative** and

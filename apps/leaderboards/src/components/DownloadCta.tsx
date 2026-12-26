@@ -26,7 +26,7 @@ export function DownloadCta({ compact = false }: { compact?: boolean }) {
           <p className="eyebrow">Climb the board</p>
           <h2 style={{ margin: "0 0 6px", fontSize: "1.4rem" }}>Think you can top this?</h2>
           <p className="lede" style={{ margin: 0 }}>
-            Download song.money Rhythm, play any track, and your best runs land here.
+            Download song.money, play any track, and your best runs land here.
           </p>
         </div>
         <a className="btn btn--primary" href={config.gameDownloadUrl}>

@@ -1,4 +1,4 @@
-# Load-test results — song.money Rhythm API
+# Load-test results — song.money API
 
 SPEC §20 (performance) / §21 phase-7 (load testing). This records what was
 actually run, with real numbers, and what is **not-yet-run** and why — no

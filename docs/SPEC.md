@@ -1,4 +1,4 @@
-# song.money Rhythm — Master Product & Engineering Specification
+# song.money — Master Product & Engineering Specification
 
 > This is the AUTHORITATIVE product requirements document. Every workflow agent across
 > all 7 phases MUST read it first and build to it. Standalone project at
@@ -6,7 +6,7 @@
 > ignore blockle/AGENTS.md. Do not reintroduce authenticated Spotify/SoundCloud integrations.
 
 ## Mission
-Build **song.money Rhythm**, a mobile-first rhythm gaming platform where independent artists
+Build **song.money**, a mobile-first rhythm gaming platform where independent artists
 turn their original music into fully playable rhythm games, and players discover new music
 through competitive gameplay. The entire catalog is community-powered: artists upload mastered
 tracks, an audio-analysis engine auto-generates playable charts, and players compete for high

@@ -7,7 +7,7 @@ extends TestBase
 func _product() -> StoreDTO.Product:
 	return StoreDTO.Product.from_dict({
 		"sku": "unlock_token_10",
-		"apple_product_id": "money.song.rhythm.tokens.unlock.10",
+		"apple_product_id": "song.money.alienbeing.tokens.unlock.10",
 		"kind": "unlock",
 		"token_amount": 10,
 		"price_usd_cents": 100,
@@ -28,7 +28,7 @@ func test_dev_provider_builds_sandbox_receipt() -> void:
 	assert_true(intent.ok, "intent produced")
 	var body := intent.request_body
 	assert_eq(body["platform"], "apple", "Apple IAP only (SPEC §10)")
-	assert_eq(body["product_id"], "money.song.rhythm.tokens.unlock.10")
+	assert_eq(body["product_id"], "song.money.alienbeing.tokens.unlock.10")
 	assert_eq(body["environment"], "sandbox")
 	var receipt := str(body["signed_transaction"])
 	assert_true(receipt.begins_with("DEV-SANDBOX."), "receipt is clearly labelled DEV-SANDBOX")

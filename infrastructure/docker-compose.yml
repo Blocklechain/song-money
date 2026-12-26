@@ -1,5 +1,5 @@
 # =============================================================================
-# song.money Rhythm — local development stack (devx; SPEC §24)
+# song.money — local development stack (devx; SPEC §24)
 # =============================================================================
 # Production-like local backing services:
 #   * postgres : Postgres 16 for the schema + processing_jobs queue

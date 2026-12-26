@@ -1,4 +1,4 @@
-# Leaderboards & Competitive Integrity — song.money Rhythm
+# Leaderboards & Competitive Integrity — song.money
 
 > **Phase 4.** The authoritative reference for how a ranked score is produced,
 > bound, deduped, validated and moderated. The scoring **model** (windows,

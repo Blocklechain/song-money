@@ -2,7 +2,7 @@
   "products": [
     {
       "sku": "upload_token_1",
-      "apple_product_id": "money.song.rhythm.tokens.upload.1",
+      "apple_product_id": "song.money.alienbeing.tokens.upload.1",
       "kind": "upload",
       "entitlement": null,
       "token_amount": 1,
@@ -14,7 +14,7 @@
     },
     {
       "sku": "unlock_token_10",
-      "apple_product_id": "money.song.rhythm.tokens.unlock.10",
+      "apple_product_id": "song.money.alienbeing.tokens.unlock.10",
       "kind": "unlock",
       "entitlement": null,
       "token_amount": 10,
@@ -26,7 +26,7 @@
     },
     {
       "sku": "super_upload",
-      "apple_product_id": "money.song.rhythm.entitlement.super_upload",
+      "apple_product_id": "song.money.alienbeing.entitlement.super_upload",
       "kind": null,
       "entitlement": "super_upload",
       "token_amount": null,

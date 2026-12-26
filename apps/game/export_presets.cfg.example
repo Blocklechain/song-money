@@ -1,5 +1,5 @@
 ; =============================================================================
-; song.money Rhythm — iOS export preset TEMPLATE (SPEC §13, §17, §19)
+; song.money — iOS export preset TEMPLATE (SPEC §13, §17, §19)
 ; -----------------------------------------------------------------------------
 ; TEMPLATE ONLY. Copy this file to `apps/game/export_presets.cfg` (which is
 ; .gitignore'd on purpose so your filled-in signing config is never committed):
@@ -19,7 +19,7 @@
 ; build on its own.
 ;
 ; Godot 4.7.2 iOS exporter. Bundle id = APPLE_BUNDLE_ID (SPEC §10, fixed, not a
-; secret):  money.song.rhythm
+; secret):  song.money.alienbeing
 ; export_method: 0=App Store, 1=Development, 2=Ad-Hoc, 3=Enterprise.
 ; =============================================================================
 
@@ -48,8 +48,8 @@ application/export_project_only=false
 application/delete_old_export_files_unconditionally=false
 
 ; --- Identity (SPEC §10) ----------------------------------------------------
-application/bundle_identifier="money.song.rhythm"
-application/name="song.money Rhythm"
+application/bundle_identifier="song.money.alienbeing"
+application/name="song.money"
 application/short_version="1.0"
 application/version="1"
 application/min_ios_version="13.0"

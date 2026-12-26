@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: `%s · ${config.siteName}`,
   },
   description:
-    "Global, per-song and per-difficulty rankings for song.money Rhythm — the artist-powered mobile rhythm game. Scores are recomputed server-side for competitive integrity.",
+    "Global, per-song and per-difficulty rankings for song.money — the artist-powered mobile rhythm game. Scores are recomputed server-side for competitive integrity.",
   applicationName: config.siteName,
   keywords: ["rhythm game", "leaderboards", "high scores", "song.money", "indie music", "osu", "beat"],
   openGraph: {

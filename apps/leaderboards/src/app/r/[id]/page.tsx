@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const r = await getShare(id);
   if (!r) return { title: "Result not found", robots: { index: false } };
   const title = `${r.user_handle} — ${formatScore(r.score)} on ${r.song_title}`;
-  const description = `${r.user_handle} scored ${shareSummary(r)} on “${r.song_title}” by ${r.artist_name} (${formatDifficulty(r.difficulty)}) in song.money Rhythm.`;
+  const description = `${r.user_handle} scored ${shareSummary(r)} on “${r.song_title}” by ${r.artist_name} (${formatDifficulty(r.difficulty)}) in song.money.`;
   return {
     title,
     description,

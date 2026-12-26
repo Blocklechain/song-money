@@ -1,6 +1,6 @@
 /**
  * @songmoney/contracts — THE source of truth for every shape crossing a
- * boundary in song.money Rhythm: the chart format, enums, domain models, and
+ * boundary in song.money: the chart format, enums, domain models, and
  * the Phase-1 endpoint DTOs. Zod schemas + inferred TS types. The Godot client
  * and the Python chart-worker consume mirrors of these definitions (SPEC §17).
  */

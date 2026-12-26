@@ -29,7 +29,7 @@ constitute, fake, or substitute for a real App Store Connect submission.
 ## Gated (owner / Apple) steps — none of these can be faked
 
 - [ ] **GATED:** Apple Developer Program membership.
-- [ ] **GATED:** App Store Connect app record created; bundle id `money.song.rhythm`.
+- [ ] **GATED:** App Store Connect app record created; bundle id `song.money.alienbeing`.
 - [ ] **GATED:** IAP products configured (upload tokens, unlock tokens, Super-Upload
       $19.99) + a StoreKit sandbox tester.
 - [ ] **GATED:** Signing/provisioning (certs, profiles) — see `apps/game/ios/README.md`.

@@ -1,4 +1,4 @@
-# Local Development — song.money Rhythm (Phase 1)
+# Local Development — song.money (Phase 1)
 
 How to stand up the whole Phase-1 backend locally **without any cloud account or
 production credential** (SPEC §24), run the API and the chart-worker, and run

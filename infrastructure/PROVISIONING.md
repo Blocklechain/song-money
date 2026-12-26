@@ -1,4 +1,4 @@
-# Provisioning Runbook — song.money Rhythm (production & staging)
+# Provisioning Runbook — song.money (production & staging)
 
 Step-by-step runbook to stand up the **owner-provided** (SPEC §25) production
 (and staging) infrastructure and wire the services to it: Supabase, Cloudflare
@@ -241,7 +241,7 @@ Until Apple credentials exist, the API uses the clearly-labelled dev
 (SPEC §10/§24).
 
 1. **GATED:** Create the App Store Connect app record; bundle id
-   **`money.song.rhythm`**.
+   **`song.money.alienbeing`**.
 2. **GATED:** Create the **three IAP products** and set their ids in
    `env/env.apple.example` (and App Store Connect):
    - `IAP_PRODUCT_UPLOAD_TOKEN_1` — $1.00 → 1 upload token (consumable)
@@ -253,14 +253,14 @@ Until Apple credentials exist, the API uses the clearly-labelled dev
    `APPLE_NOTIFICATIONS_URL`. Set `APPLE_IAP_ENVIRONMENT` (`sandbox` for
    TestFlight/review, `production` for release).
 4. **GATED:** Signing — Distribution certificate + provisioning profile for
-   `money.song.rhythm`; put the Team ID in `apps/game/export_presets.cfg` (copied
+   `song.money.alienbeing`; put the Team ID in `apps/game/export_presets.cfg` (copied
    from `.example`) and `apps/game/ios/ExportOptions.plist`.
 5. **GATED:** Build → archive → export IPA → **TestFlight upload** per
    `apps/game/ios/README.md` (fastlane lanes error until credentials exist; they
    never fake an upload).
 
 Checklist:
-- [ ] **GATED:** App Store Connect app record (bundle id `money.song.rhythm`)
+- [ ] **GATED:** App Store Connect app record (bundle id `song.money.alienbeing`)
 - [ ] **GATED:** three IAP products created + ids set; server verification live
 - [ ] **GATED:** signing identity + provisioning profile installed
 - [ ] **GATED:** archive built, validated, uploaded to TestFlight

@@ -15,7 +15,7 @@ import type { VerifiedTransaction } from "./verifier.js";
 
 const unlockProduct: TokenProductRow = {
   sku: "unlock_token_10",
-  apple_product_id: "money.song.rhythm.tokens.unlock.10",
+  apple_product_id: "song.money.alienbeing.tokens.unlock.10",
   kind: "unlock",
   entitlement: null,
   token_amount: 10,
@@ -24,7 +24,7 @@ const unlockProduct: TokenProductRow = {
 };
 const superProduct: TokenProductRow = {
   sku: "super_upload",
-  apple_product_id: "money.song.rhythm.entitlement.super_upload",
+  apple_product_id: "song.money.alienbeing.entitlement.super_upload",
   kind: null,
   entitlement: "super_upload",
   token_amount: null,

@@ -1,11 +1,11 @@
-<!-- song.money Rhythm — App Store "App Privacy" nutrition label (Phase-7 build).
+<!-- song.money — App Store "App Privacy" nutrition label (Phase-7 build).
      EVERY "Collected: Yes" below is backed by a real data flow verified in the
      codebase (2026-12) and mirrored in docs/legal/PRIVACY_POLICY.md §2. Rows for
      data types the app does NOT collect are listed under "Not collected" so the
      questionnaire answers are auditable. Apple's taxonomy terms are used.
      Cross-checks (file:line) are listed at the bottom. -->
 
-# App Privacy (data-collection disclosure) — song.money Rhythm
+# App Privacy (data-collection disclosure) — song.money
 
 > **DRAFT.** This maps the app's real data collection to Apple's App Store Connect
 > "App Privacy" questionnaire (Collected? Linked to the user? Used for tracking?

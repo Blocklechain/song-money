@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0010_account_privacy.sql
+-- song.money — 0010_account_privacy.sql
 -- Phase-7 FOUNDATION: account lifecycle (deletion + export), policy/terms +
 -- privacy consent, and the atomic moderation-takedown RPC (SPEC §14, §15).
 --

@@ -1,5 +1,5 @@
 /**
- * Typed, read-only client for the song.money Rhythm leaderboard API
+ * Typed, read-only client for the song.money leaderboard API
  * (services/api, SPEC §2C). The website consumes exactly the `@songmoney/contracts`
  * DTOs — every live response is parsed through the canonical Zod schema, so a
  * backend drift surfaces as an error here rather than a broken render.

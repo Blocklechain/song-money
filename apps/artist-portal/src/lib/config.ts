@@ -21,7 +21,7 @@ export const config = {
   portalUrl: stripTrailingSlash(process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3001"),
 
   /** Brand name shown in the nav / titles. */
-  siteName: process.env.NEXT_PUBLIC_SITE_NAME ?? "song.money Rhythm",
+  siteName: process.env.NEXT_PUBLIC_SITE_NAME ?? "song.money",
 
   /**
    * WebAuthn relying-party id for passkeys (SPEC §14). `undefined` lets the

@@ -1,4 +1,4 @@
-# song.money Rhythm chart-worker runtime dependencies (SPEC §6, §18).
+# song.money chart-worker runtime dependencies (SPEC §6, §18).
 # Pinned-ish lower bounds; the lockfile/venv is created locally (see docs).
 librosa>=0.10.2
 numpy>=1.26,<2.0

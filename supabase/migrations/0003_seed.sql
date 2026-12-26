@@ -1,5 +1,5 @@
 -- =============================================================================
--- song.money Rhythm — 0003_seed.sql
+-- song.money — 0003_seed.sql
 -- Reference / catalog seed data (SPEC §10 economy). Deterministic, idempotent
 -- (ON CONFLICT upserts), safe to re-run and safe in production — this is config
 -- data, not user data. Prices are in USD cents.
@@ -47,11 +47,11 @@ on conflict (kind, reason) do update
 insert into public.token_products
   (sku, apple_product_id, kind, entitlement, token_amount, price_usd_cents, active) values
   -- Upload tokens: $1.00 = 1 token.
-  ('upload_token_1',  'money.song.rhythm.tokens.upload.1',  'upload', null,   1,  100, true),
+  ('upload_token_1',  'song.money.alienbeing.tokens.upload.1',  'upload', null,   1,  100, true),
   -- Unlock tokens: $1.00 = 10 tokens.
-  ('unlock_token_10', 'money.song.rhythm.tokens.unlock.10', 'unlock', null,  10,  100, true),
+  ('unlock_token_10', 'song.money.alienbeing.tokens.unlock.10', 'unlock', null,  10,  100, true),
   -- Super-Upload: one-time $19.99 bulk-publish entitlement (non-consumable).
-  ('super_upload',    'money.song.rhythm.entitlement.super_upload', null, 'super_upload', null, 1999, true)
+  ('super_upload',    'song.money.alienbeing.entitlement.super_upload', null, 'super_upload', null, 1999, true)
 on conflict (sku) do update
   set apple_product_id = excluded.apple_product_id,
       kind             = excluded.kind,

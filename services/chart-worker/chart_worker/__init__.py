@@ -1,4 +1,4 @@
-"""song.money Rhythm chart-worker.
+"""song.money chart-worker.
 
 Audio analysis + deterministic automatic chart generation + the durable
 processing-job pipeline (SPEC §6, §18). The analysis/generate/pipeline

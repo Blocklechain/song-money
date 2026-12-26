@@ -1,18 +1,18 @@
-<!-- song.money Rhythm — App Store listing copy (Phase-7 Release assets build).
+<!-- song.money — App Store listing copy (Phase-7 Release assets build).
      {{braces}} = owner/Apple-provided. All copy below is honest about what the
      app does: no crypto, no claim of a Spotify/SoundCloud partnership. Confirm
      character limits in App Store Connect at submission (limits noted inline). -->
 
-# App Store Listing — song.money Rhythm
+# App Store Listing — song.money
 
 > **DRAFT.** Copy is ready to paste; `{{braces}}` are owner/Apple values and
 > `(GATED)` items depend on the owner's Apple account and hosted URLs.
 
 | Field | Value |
 |---|---|
-| App name (≤30) | `song.money Rhythm` (17 chars) |
+| App name (≤30) | `song.money` (17 chars) |
 | Subtitle (≤30) | `Play indie music. Compete.` (26 chars) |
-| Bundle ID | `money.song.rhythm` |
+| Bundle ID | `song.money.alienbeing` |
 | SKU | `{{APP_SKU}}` |
 | Primary category | Games › Music |
 | Secondary category | Games › Arcade |
@@ -28,9 +28,9 @@
 
 ## Description
 
-**song.money Rhythm turns independent music into a game you play.**
+**song.money turns independent music into a game you play.**
 
-Every song in song.money Rhythm is an original master uploaded by the artist who
+Every song in song.money is an original master uploaded by the artist who
 made it. Our engine listens to each track and builds three playable
 difficulties — Easy, Medium, and Hard — so you get a rhythm game that actually
 fits the music. Tap along four lanes, keep your combo alive, and discover your
@@ -58,7 +58,7 @@ players unlock extra songs and let artists publish and promote their music.
 
 ## What's New (per-version release notes)
 
-> Initial release. `{{VERSION}}` — the first song.money Rhythm: four-lane
+> Initial release. `{{VERSION}}` — the first song.money: four-lane
 > gameplay, auto-charted indie catalog, ten visualizers, and competitive
 > leaderboards.
 

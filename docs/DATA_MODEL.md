@@ -1,4 +1,4 @@
-# Data Model — song.money Rhythm
+# Data Model — song.money
 
 The normalized schema (SPEC §19). The **database/auth agent implements the SQL
 migrations** in `supabase/migrations` from this document; shapes that cross the

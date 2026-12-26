@@ -77,9 +77,9 @@ aid only — the **server** still verifies every receipt and decides every grant
    Apple product ids the server catalog (`GET /iap/products`,
    `token_products.apple_product_id`) returns — the canonical set seeded in
    `supabase/migrations/0003_seed.sql` and mirrored in the `.storekit` file:
-   `money.song.rhythm.tokens.upload.1` (consumable, $1.00),
-   `money.song.rhythm.tokens.unlock.10` (consumable, $1.00),
-   `money.song.rhythm.entitlement.super_upload` (non-consumable, $19.99).
+   `song.money.alienbeing.tokens.upload.1` (consumable, $1.00),
+   `song.money.alienbeing.tokens.unlock.10` (consumable, $1.00),
+   `song.money.alienbeing.entitlement.super_upload` (non-consumable, $19.99).
 2. **A Godot iOS StoreKit plugin / GDExtension.** Godot has no built-in StoreKit;
    add an iOS plugin (e.g. a StoreKit 2 wrapper) that registers an Engine
    singleton named `SongMoneyStoreKit` exposing async `request_products(ids)`,
