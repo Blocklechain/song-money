@@ -34,6 +34,18 @@ var colorblind_mode: String = PaletteAccessibility.DEFAULT_CB_MODE
 var high_contrast: bool = false
 var _perf_auto: bool = true
 
+# --- Difficulty assist (SPEC §9) -------------------------------------------
+# How forgiving CASUAL play is. "adaptive" (default) lets AdaptiveDifficulty pick
+# the JudgmentWindows tier from the player's tracked skill; the named choices pin
+# a fixed tier. Ranked play ignores this (it is always Strict). `skill` is the
+# rolling [0,1] estimate AdaptiveDifficulty maintains across attempts.
+const ASSIST_ADAPTIVE := "adaptive"
+const ASSIST_CHOICES := [ASSIST_ADAPTIVE, "strict", "normal", "relaxed", "easy", "beginner"]
+const _ASSIST_LEVEL := {"strict": 0, "normal": 1, "relaxed": 2, "easy": 3, "beginner": 4}
+
+var assist_pref: String = ASSIST_ADAPTIVE
+var skill: float = AdaptiveDifficulty.DEFAULT_SKILL
+
 func _init() -> void:
 	reload()
 
@@ -43,6 +55,8 @@ func reload() -> void:
 	colorblind_mode = PaletteAccessibility.DEFAULT_CB_MODE
 	high_contrast = false
 	_perf_auto = true
+	assist_pref = ASSIST_ADAPTIVE
+	skill = AdaptiveDifficulty.DEFAULT_SKILL
 	if FileAccess.file_exists(PREFS_PATH):
 		var text := FileAccess.get_file_as_string(PREFS_PATH)
 		if not text.is_empty():
@@ -52,6 +66,8 @@ func reload() -> void:
 					DtoUtil.s(parsed, "colorblind_mode", colorblind_mode))
 				high_contrast = DtoUtil.b(parsed, "high_contrast", high_contrast)
 				_perf_auto = DtoUtil.b(parsed, "perf_auto", _perf_auto)
+				set_assist_pref(DtoUtil.s(parsed, "assist_pref", assist_pref))
+				skill = clampf(DtoUtil.f(parsed, "skill", skill), 0.0, 1.0)
 
 # --- setters (in-memory; call commit() to persist + propagate) -------------
 
@@ -76,6 +92,26 @@ func set_colorblind_mode(v: String) -> void:
 
 func set_high_contrast(v: bool) -> void:
 	high_contrast = v
+
+# Set the casual difficulty-assist preference ("adaptive" or a named tier).
+func set_assist_pref(v: String) -> void:
+	assist_pref = v if ASSIST_CHOICES.has(v) else ASSIST_ADAPTIVE
+
+# The JudgmentWindows assist level (0..4) casual play should use right now:
+# the adaptive recommendation from tracked skill, or the pinned named tier.
+func resolved_assist_level() -> int:
+	if assist_pref == ASSIST_ADAPTIVE:
+		return AdaptiveDifficulty.recommend_assist(skill)
+	return _ASSIST_LEVEL.get(assist_pref, 1)
+
+# Fold a finished attempt's results into the rolling skill estimate (in-memory;
+# call commit() to persist). Only CASUAL attempts should update skill.
+func record_attempt(accuracy: float, full_combo: bool, grade: String) -> void:
+	skill = AdaptiveDifficulty.updated_skill(skill, accuracy, full_combo, grade)
+
+# The chart difficulty adaptive play would pick for this player.
+func recommended_difficulty() -> String:
+	return AdaptiveDifficulty.recommend_difficulty(skill)
 
 # The UI perf choice (auto/low/high). "auto" records the auto flag and resolves to
 # the auto tier; low/high force that tier.
@@ -118,6 +154,8 @@ func _prefs_to_dict() -> Dictionary:
 		"colorblind_mode": colorblind_mode,
 		"high_contrast": high_contrast,
 		"perf_auto": _perf_auto,
+		"assist_pref": assist_pref,
+		"skill": skill,
 	}
 
 # Write both files and push the change to every live visualizer. Returns true
@@ -140,6 +178,8 @@ func reset() -> void:
 	colorblind_mode = PaletteAccessibility.DEFAULT_CB_MODE
 	high_contrast = false
 	_perf_auto = true
+	assist_pref = ASSIST_ADAPTIVE
+	skill = AdaptiveDifficulty.DEFAULT_SKILL
 	settings.perf_tier = AUTO_RESOLVED_TIER
 	commit()
 

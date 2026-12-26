@@ -59,3 +59,40 @@ static func judgment_to_str(j: Judgment) -> String:
 # Convenience factory for the documented defaults.
 static func defaults() -> JudgmentWindows:
 	return JudgmentWindows.new()
+
+# --- Adaptive / assist tiers (SPEC §9 difficulty scaling) -------------------
+# Widening the windows makes timing more forgiving WITHOUT changing the chart —
+# the lever for "too hard" in CASUAL play and for accessibility. Ranked play
+# (leaderboard integrity) always uses level 0, which is byte-identical to
+# defaults(), so comparability and the locked Phase-2 numbers are preserved.
+#
+# Level 0 Strict (ranked)   ×1.0   25 / 55 / 95 / 140
+# Level 1 Normal (default casual) ×1.3
+# Level 2 Relaxed           ×1.6
+# Level 3 Easy              ×2.0
+# Level 4 Beginner          ×2.6
+const ASSIST_FACTORS: Array[float] = [1.0, 1.3, 1.6, 2.0, 2.6]
+const ASSIST_NAMES: Array[String] = ["Strict", "Normal", "Relaxed", "Easy", "Beginner"]
+
+# A copy of these windows with every threshold multiplied by `factor` (>= 1.0
+# widens / eases). The nested, ascending, symmetric semantics are preserved.
+func scaled(factor: float) -> JudgmentWindows:
+	var w := JudgmentWindows.new()
+	var f: float = maxf(0.1, factor)
+	w.perfect_ms = perfect_ms * f
+	w.great_ms = great_ms * f
+	w.good_ms = good_ms * f
+	w.miss_ms = miss_ms * f
+	return w
+
+# The documented defaults eased to the given assist level (0 == defaults()).
+static func for_assist(level: int) -> JudgmentWindows:
+	var lvl := clampi(level, 0, ASSIST_FACTORS.size() - 1)
+	return JudgmentWindows.defaults().scaled(ASSIST_FACTORS[lvl])
+
+static func assist_name(level: int) -> String:
+	var lvl := clampi(level, 0, ASSIST_NAMES.size() - 1)
+	return ASSIST_NAMES[lvl]
+
+static func max_assist_level() -> int:
+	return ASSIST_FACTORS.size() - 1

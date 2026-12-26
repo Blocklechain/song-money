@@ -98,6 +98,18 @@ var pending_visualizer: Dictionary = {}
 # Set by the navigating screen just before to_state(LEADERBOARD / PLAYER_PROFILE).
 var pending_leaderboard_scope: String = "global"
 var pending_profile_handle: String = ""
+# Adaptive-difficulty handoff (SPEC §9; docs/design/world-tour-meta.md §3.8).
+# Mirrors the pending_* pattern: a CASUAL launch sets these just before
+# to_state(PLAYING); a RANKED launch leaves them at the defaults so ranked play
+# is always Strict (assist 0 ≡ JudgmentWindows.defaults()) and leaderboard-
+# comparable. `pending_assist_level` picks the JudgmentWindows tier;
+# `pending_dynamic_assist` arms the in-song struggle director (eases further, one
+# way, when the player is clearly struggling). Both default OFF so every existing
+# flow and headless test is byte-for-byte unchanged.
+var pending_assist_level: int = 0
+var pending_dynamic_assist: bool = false
+# The live in-song easing director (null unless pending_dynamic_assist armed).
+var _director = null
 
 # --- Navigation (scene-swap) layer -----------------------------------------
 # Full-screen view scene per State. Only the states a player lands on as a
@@ -300,7 +312,9 @@ func start_song(chart: Chart, audio: AudioStream) -> void:
 		return
 	_active_chart = chart
 	_active_audio = audio
-	_active_windows = JudgmentWindows.defaults()
+	# Assist tier from the casual handoff (0 == defaults() for ranked/tests).
+	_active_windows = JudgmentWindows.for_assist(pending_assist_level)
+	_director = AdaptiveDifficulty.new_director() if pending_dynamic_assist else null
 	_notes_total = chart.note_count if chart.note_count > 0 else chart.notes.size()
 	_notes_resolved = 0
 	_conductor_finished = false
@@ -399,11 +413,26 @@ func _process(delta: float) -> void:
 # Completion detection — Conductor end AND every note resolved (SPEC §4)
 # ============================================================================
 
-func _on_note_judged(_lane: int, _judgment: int, _delta_ms: float, _note_index: int) -> void:
+func _on_note_judged(_lane: int, judgment: int, _delta_ms: float, _note_index: int) -> void:
+	_feed_director(judgment)
 	_on_note_resolved()
 
 func _on_note_missed(_lane: int, _note_index: int) -> void:
+	_feed_director(JudgmentWindows.Judgment.MISS)
 	_on_note_resolved()
+
+# Feed one judgment to the in-song struggle director (casual + dynamic-assist
+# only). When it signals the player is struggling, ease the LIVE windows one step
+# — Judge holds this very resource by reference, so widening its fields takes
+# effect on the next hit. One-way: it never tightens mid-song.
+func _feed_director(judgment: int) -> void:
+	if _director == null or _active_windows == null:
+		return
+	if _director.observe(judgment) > 0:
+		_active_windows.perfect_ms *= 1.25
+		_active_windows.great_ms *= 1.25
+		_active_windows.good_ms *= 1.25
+		_active_windows.miss_ms *= 1.25
 
 func _on_note_resolved() -> void:
 	if play_state == PlayState.IDLE or play_state == PlayState.COMPLETE:

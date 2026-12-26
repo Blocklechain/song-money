@@ -283,6 +283,13 @@ func play(difficulty: String) -> bool:
 		_results.queue_free()
 		_results = null
 	_active = true
+	# Adaptive difficulty (SPEC §9; docs/design/world-tour-meta.md §3.8): apply the
+	# player's casual assist tier + arm the in-song struggle director before the
+	# song starts. Ranked scores are RECOMPUTED server-side, so client window
+	# leniency can never affect leaderboards — this only eases on-device feel.
+	var _acc_store := AccessibilityStore.new()
+	GameFlow.pending_assist_level = _acc_store.resolved_assist_level()
+	GameFlow.pending_dynamic_assist = _acc_store.assist_pref == AccessibilityStore.ASSIST_ADAPTIVE
 	GameFlow.start_song(_chart, _audio)
 	# Phase-4 (SPEC §16): open the ranked session for this attempt. start_song has
 	# already entered COUNTDOWN, which armed GameFlow.recorder, so this layers the
@@ -343,6 +350,11 @@ func _load_fixture(difficulty: String) -> bool:
 
 func _on_song_complete(_summary: Dictionary) -> void:
 	_active = false
+	# Adaptive difficulty (SPEC §9): fold this attempt into the rolling skill
+	# estimate so future casual play self-tunes. ScoreKeeper.accuracy is 0..1.
+	var _skill_store := AccessibilityStore.new()
+	_skill_store.record_attempt(ScoreKeeper.accuracy * 100.0, ScoreKeeper.is_full_combo(), ScoreKeeper.grade())
+	_skill_store.commit()
 	# Snapshot the finished attempt for the results screen (SPEC §4). ResultsData
 	# reads ScoreKeeper's public surface + the active chart.
 	var meta := {"song_title": "Fixture Track", "song_artist": "song.money"}
