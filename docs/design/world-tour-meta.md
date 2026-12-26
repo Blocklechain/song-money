@@ -214,3 +214,34 @@ rewards). D onward is depth and polish.
 - **Performance:** 3D + reactive VFX + audio on a phone — set a 60fps budget early
   (Phase D) and a low-spec fallback, like the visualizer accessibility tiers.
 - **Server load:** board/energy reads are frequent — cache regen math, keep RPCs cheap.
+
+## §8 — Phase H: economy, IAP & liveops (status 2026-12-26)
+
+The recharge **system** already ships (Phase A: server-clock Encore regen; chests
+grant Encores). Phase H adds the monetization + liveops layer around it.
+
+### Liveops (shipped, tested)
+`scripts/tour/tour_liveops.gd` (`TourLiveops`) selects live content from config +
+a server clock: `is_live`, `active_events`, `seconds_remaining`, `featured`
+(soonest-ending wins; evergreen fallback). Seasonal co-op events (`tour_coop_events`,
+`starts_at`/`ends_at`, 0011) and limited city boards (`tour_board_templates.active`)
+rotate with NO client update — just data. Pure + deterministic (`now` injected), 8
+tests.
+
+### IAP — Encore refill (GATED, behind the existing seam)
+Monetization = **refill Encores to cap**, sold through the Phase-3/7 `StoreProvider`
+/ `ReceiptVerifier` seam. NOT hard-coded to any Apple product here.
+- Proposed product id (dotted, Alienbeing prefix, to register in App Store Connect):
+  `song.money.alienbeing.tour.encores.refill` (consumable).
+- Grant path: purchase → receipt verified server-side → a server-authoritative
+  energy top-up (a `tour_refill_energy` RPC in a future migration), idempotent by
+  the receipt/transaction id — same write-before-send + idempotency stance as the
+  token economy (0006) and gig rewards (0011).
+- **No pay-to-win:** energy gates only board *moves*; catalog free-play is ungated,
+  and ranked leaderboard scores are recomputed server-side from raw input events
+  (SPEC §16), so buying Encores can never buy a score.
+
+### User-gated to go live (consistent with the rest of the project)
+Live Supabase + apply migrations (incl. the future `tour_refill_energy`), register
+the consumable IAP in App Store Connect, seed real city boards + seasonal co-op
+events. Until then everything runs on the FIXTURE offline board + time regen.
