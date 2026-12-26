@@ -53,8 +53,9 @@ application/name="song.money"
 application/short_version="1.0"
 application/version="1"
 application/min_ios_version="15.0"
-; 1 = iPhone only (portrait rhythm game, SPEC §4). Use 2 for iPad, 3 for both.
-application/targeted_device_family=1
+; Godot enum is 0-indexed: 0 = iPhone, 1 = iPad, 2 = iPhone & iPad.
+; 0 = iPhone-only (portrait rhythm game, SPEC §4).
+application/targeted_device_family=0
 ; CFBundleSignature — the legacy 4-char creator code, NOT a signing identity.
 ; "????" is the standard "unknown/none" value; leave it as-is (not GATED).
 application/signature="????"
