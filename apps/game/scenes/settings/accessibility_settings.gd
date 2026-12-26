@@ -145,6 +145,20 @@ func _build_ui() -> void:
 	intensity_opt.item_selected.connect(_on_max_intensity)
 	root.add_child(intensity_opt)
 
+	# --- difficulty assist (SPEC §9) -----------------------------------------
+	root.add_child(SmTheme.make_label("Difficulty assist", SmTheme.SIZE_HEADING))
+	var assist_opt := OptionButton.new()
+	for i in AccessibilityStore.ASSIST_CHOICES.size():
+		assist_opt.add_item((AccessibilityStore.ASSIST_CHOICES[i] as String).capitalize(), i)
+	assist_opt.select(AccessibilityStore.ASSIST_CHOICES.find(_store.assist_pref))
+	assist_opt.item_selected.connect(_on_assist)
+	root.add_child(assist_opt)
+	root.add_child(SmTheme.make_label(
+		"Adaptive auto-tunes the hit window to how you're playing. Or pin a tier: " +
+		"Strict is tightest, Beginner is most forgiving. Affects casual play only — " +
+		"ranked scores are always judged strictly.",
+		SmTheme.SIZE_SMALL, SmTheme.MUTED))
+
 	# --- perf tier -----------------------------------------------------------
 	root.add_child(SmTheme.make_label("Performance", SmTheme.SIZE_HEADING))
 	var perf_opt := OptionButton.new()
@@ -230,6 +244,11 @@ func _on_high_contrast(v: bool) -> void:
 func _on_max_intensity(index: int) -> void:
 	if index >= 0 and index < VisualizerSettings.INTENSITY_ORDER.size():
 		_store.set_max_intensity(VisualizerSettings.INTENSITY_ORDER[index])
+	_apply()
+
+func _on_assist(index: int) -> void:
+	if index >= 0 and index < AccessibilityStore.ASSIST_CHOICES.size():
+		_store.set_assist_pref(AccessibilityStore.ASSIST_CHOICES[index])
 	_apply()
 
 func _on_perf(index: int) -> void:

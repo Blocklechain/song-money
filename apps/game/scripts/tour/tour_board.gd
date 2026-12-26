@@ -351,6 +351,11 @@ func _build_hud() -> void:
 	_travel_btn.visible = false
 	_travel_btn.pressed.connect(_on_travel)
 	bottom.add_child(_travel_btn)
+	var social_btn := Button.new()
+	social_btn.text = "Challenges"
+	social_btn.custom_minimum_size = Vector2(200, 90)
+	social_btn.pressed.connect(func(): GameFlow.to_state(GameFlow.State.TOUR_SOCIAL))
+	bottom.add_child(social_btn)
 	root.add_child(bottom)
 
 	_status_label = Label.new()
@@ -528,6 +533,9 @@ func _on_travel() -> void:
 func _resolve_pending_gig() -> void:
 	var gig: Dictionary = GameFlow.pending_tour_gig
 	if not bool(gig.get("played", false)):
+		return
+	# A challenge "race" is resolved by the Social screen, not the board.
+	if String(gig.get("challenge_id", "")) != "":
 		return
 	var submission_id := String(gig.get("submission_id", ""))
 	var res := await Api.tour_resolve_gig(submission_id)

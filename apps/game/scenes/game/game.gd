@@ -272,7 +272,15 @@ func play(difficulty: String) -> bool:
 	if not Difficulty.is_valid(difficulty):
 		push_warning("GameScene.play: invalid difficulty '%s'" % difficulty)
 		return false
-	var loaded := _load_fixture(difficulty)
+	# Load the picked catalog song if its assets are cached locally (World Tour
+	# gigs + song-select set GameFlow.pending_song_id); otherwise fall back to the
+	# bundled fixture at the same (already difficulty-scaled) difficulty so the
+	# loop never dead-ends while a song's audio is still downloading / not live.
+	var loaded := false
+	if GameFlow.pending_song_id != "":
+		loaded = _load_song(GameFlow.pending_song_id, difficulty)
+	if not loaded:
+		loaded = _load_fixture(difficulty)
 	if not loaded:
 		return false
 	# Feed the visualizer host the current song's artist-selected VisualizerConfig
@@ -352,6 +360,46 @@ func _load_fixture(difficulty: String) -> bool:
 		return false
 	return true
 
+# A player-downloaded song's cached assets, by convention. The download/cache
+# pipeline (from R2, user-gated) writes a chart per difficulty + one audio file
+# under this directory; until a song is cached these simply don't exist and the
+# caller falls back to the fixture.
+const SONG_CACHE_DIR := "user://songs"
+
+static func song_cache_paths(song_id: String, difficulty: String) -> Dictionary:
+	var base := "%s/%s" % [SONG_CACHE_DIR, song_id]
+	return {
+		"chart": "%s/%s.json" % [base, difficulty],
+		"audio": "%s/audio.ogg" % base,
+	}
+
+# Load a cached catalog song's chart + audio. Returns false (→ fixture fallback)
+# when the song isn't cached or its assets are unreadable — never throws.
+func _load_song(song_id: String, difficulty: String) -> bool:
+	if song_id == "":
+		return false
+	var paths := song_cache_paths(song_id, difficulty)
+	if not FileAccess.file_exists(paths["chart"]):
+		return false
+	var result := ChartLoader.load_from_file(paths["chart"])
+	if not result.ok:
+		push_warning("GameScene: cached chart invalid (%s): %s" % [paths["chart"], result.error])
+		return false
+	var audio := _load_ogg_file(paths["audio"])
+	if audio == null:
+		return false
+	_chart = result.chart
+	_audio = audio
+	return true
+
+# Load an .ogg from a runtime (user://) path. res:// imports use load(); a
+# downloaded file needs the runtime loader (Godot 4.3+).
+func _load_ogg_file(path: String) -> AudioStream:
+	if not FileAccess.file_exists(path):
+		return null
+	# Static runtime loader (Godot 4.3+); reads a downloaded .ogg off user://.
+	return AudioStreamOggVorbis.load_from_file(path)
+
 func _on_song_complete(_summary: Dictionary) -> void:
 	_active = false
 	# Adaptive difficulty (SPEC §9): fold this attempt into the rolling skill
@@ -400,11 +448,12 @@ func _on_continue(_data) -> void:
 	# loop never dead-ends.
 	GameFlow.pending_difficulty = ""
 	GameFlow.pending_visualizer = {}
-	# World-Tour gig (Phase C): a gig returns to the board (which resolves it +
-	# shows the reward), not to song-select. pending_tour_gig stays set so the
-	# board can resolve it on re-entry; the board clears it once resolved.
+	# World-Tour gig (Phase C/G): a gig returns to the board, or to the Social
+	# screen for a challenge "race" (return_to), which resolves it + shows the
+	# result. pending_tour_gig stays set so that screen can resolve it on entry.
 	if GameFlow.is_tour_gig_active():
-		GameFlow.to_state(GameFlow.State.TOUR)
+		var back: int = int(GameFlow.pending_tour_gig.get("return_to", GameFlow.State.TOUR))
+		GameFlow.to_state(back)
 		return
 	GameFlow.to_state(GameFlow.State.SONG_SELECT)
 	if not GameFlow.is_navigation_enabled():

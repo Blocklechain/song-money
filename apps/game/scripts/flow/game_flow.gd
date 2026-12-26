@@ -51,7 +51,7 @@ extends Node
 # World-Tour additive note: TOUR is appended at the END (=18) so every existing
 # enum value is preserved. It is the 3D board meta screen (docs/design/
 # world-tour-meta.md); the gameplay/PLAYING path is unchanged.
-enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR }
+enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR, TOUR_SOCIAL }
 
 # The inner gameplay-loop phases while on the PLAYING screen (SPEC §4).
 #   IDLE      — no attempt active.
@@ -181,6 +181,7 @@ const _VIEWS := {
 	# World-Tour board meta (docs/design/world-tour-meta.md). Additive; the
 	# PLAYING path above is untouched.
 	State.TOUR: "res://scenes/tour/tour_board.tscn",
+	State.TOUR_SOCIAL: "res://scenes/tour/tour_social.tscn",
 }
 
 # Additively-registered views (Phase-3 build agents may register extra screens
