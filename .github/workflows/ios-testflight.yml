@@ -113,14 +113,13 @@ jobs:
           # auto-distribute to testers — so new builds silently never reach a
           # device still running an older one. Godot does not emit the key, so set
           # it on the generated Info.plist before archiving.
-          PLIST="apps/game/ios/build/songmoney-rhythm/Info.plist"
+          # Godot names the app plist "<project>-Info.plist", not "Info.plist".
+          PLIST="apps/game/ios/build/songmoney-rhythm/songmoney-rhythm-Info.plist"
           if [ ! -f "$PLIST" ]; then
-            echo "Expected Info.plist not at $PLIST; searching…"
-            PLIST=$(find apps/game/ios/build -maxdepth 2 -name Info.plist \
-                      -not -path '*.xcframework*' -not -path '*.xcodeproj*' || true)
-            PLIST=$(printf '%s\n' "$PLIST" | head -1)
+            echo "::error::app Info.plist not found at $PLIST"
+            ls -la apps/game/ios/build/songmoney-rhythm/ || true
+            exit 1
           fi
-          test -n "$PLIST" && test -f "$PLIST"
           echo "Info.plist: $PLIST"
           /usr/libexec/PlistBuddy -c \
             "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null \
