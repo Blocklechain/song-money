@@ -463,11 +463,41 @@ func _on_play_gig() -> void:
 	var ctx := build_gig_context(_city, _board)
 	if ctx.is_empty():
 		return
+	if _city != null:
+		ctx["city_tier"] = _city.tier
+	# Pick the random song to beat (Phase F). Deterministic per board seed + tile
+	# so a retry lands on the same gig. Best-effort: if the catalog isn't
+	# reachable the fixture plays, still at the scaled difficulty.
+	var seed: int = (int(_board.rng_seed) ^ TourRoll._imul(int(_board.position) + 1, 0x9E3779B1)) & 0xFFFFFFFF
+	var picked := await _pick_gig_song(ctx, seed)
+	var diff := TourSongPicker.scaled_difficulty([], ctx)
+	if not picked.is_empty():
+		diff = String(picked["difficulty"])
+		ctx["song_id"] = String(picked["song_id"])
+		ctx["song_title"] = String(picked["title"])
+		GameFlow.pending_song_id = String(picked["song_id"])
+		_set_status("Next gig: %s" % picked["title"])
 	GameFlow.start_tour_gig(ctx)
-	GameFlow.pending_difficulty = String(ctx["difficulty"])
 	# Gigs play for score+Rep+chests; keep them casual-assist (not ranked-strict)
 	# so the adaptive difficulty applies, matching free play.
+	GameFlow.pending_difficulty = diff
 	GameFlow.to_state(GameFlow.State.PLAYING)
+
+# Best-effort catalog pick. Returns {} (→ fixture) when the catalog is empty/
+# unreachable. Only songs with a published difficulty are eligible.
+func _pick_gig_song(ctx: Dictionary, seed: int) -> Dictionary:
+	var res := await Api.get_catalog({})
+	if res == null or not res.ok:
+		return {}
+	var songs: Array = []
+	for raw in DtoUtil.arr(res.data, "items"):
+		if raw is Dictionary:
+			songs.append({
+				"song_id": String(raw.get("song_id", "")),
+				"title": String(raw.get("title", "")),
+				"difficulties": raw.get("difficulties", []),
+			})
+	return TourSongPicker.pick(songs, ctx, seed)
 
 func _on_travel() -> void:
 	if _busy:
