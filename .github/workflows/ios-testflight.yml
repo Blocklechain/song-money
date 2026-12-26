@@ -105,6 +105,24 @@ jobs:
           test -d apps/game/ios/build/songmoney-rhythm.xcodeproj
           ls -la apps/game/ios/build/
 
+      - name: Declare export compliance (ITSAppUsesNonExemptEncryption=false)
+        run: |
+          set -euo pipefail
+          # The app uses only standard HTTPS/TLS (exempt). Without this key every
+          # TestFlight upload lands in "Missing Compliance" and does NOT
+          # auto-distribute to testers — so new builds silently never reach a
+          # device still running an older one. Godot does not emit the key, so set
+          # it on the generated Info.plist before archiving.
+          PLIST=$(find apps/game/ios/build -maxdepth 2 -name Info.plist \
+                    -not -path '*.xcframework*' -not -path '*.xcodeproj*' | head -1)
+          test -n "$PLIST"
+          echo "Info.plist: $PLIST"
+          /usr/libexec/PlistBuddy -c \
+            "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c \
+                 "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$PLIST"
+
       - name: Resolve scheme
         run: |
           set -euo pipefail
