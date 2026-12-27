@@ -139,10 +139,13 @@ func _flash_pad(pad: int) -> void:
 	if pad < 0 or pad >= _pads.size():
 		return
 	var b: Button = _pads[pad]
-	var mesh := b.get_theme_stylebox("normal")
-	var tw := create_tween()
-	b.modulate = Color(1.4, 1.4, 1.4)
-	tw.tween_property(b, "modulate", Color.WHITE, 0.25)
+	# Flashier: a bright over-exposed pop + a springy scale punch from the centre.
+	b.pivot_offset = b.size * 0.5
+	b.modulate = Color(2.6, 2.6, 2.6)
+	b.scale = Vector2(1.18, 1.18)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(b, "modulate", Color.WHITE, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # ---------------------------------------------------------------------------
 # Kind 1: ECHO (melodic memory)
@@ -156,9 +159,41 @@ func _start_echo() -> void:
 	for i in range(_pads.size()):
 		(_pads[i] as Button).pressed.connect(_on_echo_pad.bind(i))
 	_stage.add_child(grid)
-	_set_status("Listen…")
+	_set_status("Get ready…")
 	if is_inside_tree():
+		await _countdown()
+		_set_status("Listen…")
 		_play_echo_sequence()
+
+# A flashy 3 · 2 · 1 · GO! overlay (with a rising cue) before the pattern plays.
+func _countdown() -> void:
+	var lbl := _label("3", 170, Color("#ffd166"), true)
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	lbl.add_theme_constant_override("shadow_offset_y", 6)
+	add_child(lbl)
+	var steps := ["3", "2", "1", "GO!"]
+	var tones := [EventMiniGame.SCALE[0], EventMiniGame.SCALE[2], EventMiniGame.SCALE[4], EventMiniGame.SCALE[7]]
+	var hues := [Color("#4cc9f0"), Color("#c8b6ff"), Color("#ff2d95"), Color("#80ffd1")]
+	for i in range(steps.size()):
+		var go := i == steps.size() - 1
+		lbl.text = steps[i]
+		lbl.add_theme_color_override("font_color", hues[i])
+		lbl.pivot_offset = lbl.size * 0.5
+		lbl.modulate = Color(1, 1, 1, 0)
+		lbl.scale = Vector2(1.7, 1.7) if not go else Vector2(0.5, 0.5)
+		_tone(tones[i], 0.5 if go else 0.18, "sine", 0.34 if go else 0.28)
+		var tin := create_tween().set_parallel(true)
+		tin.tween_property(lbl, "modulate", Color(1, 1, 1, 1), 0.15)
+		tin.tween_property(lbl, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await get_tree().create_timer(0.5).timeout
+		var tout := create_tween()
+		tout.tween_property(lbl, "modulate", Color(1, 1, 1, 0), 0.16)
+		await get_tree().create_timer(0.18).timeout
+	lbl.queue_free()
 
 func _play_echo_sequence() -> void:
 	_echo_locked = true
