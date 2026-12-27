@@ -1,0 +1,176 @@
+# BoardModel — the data-driven board definition + a deterministic generator for
+# the 1,000-board progression (World Board spec §5/§8/§19). Pure, tree-free and
+# network-free, so the whole board layer is unit-testable headlessly.
+#
+# A Board is a ring of TileDefs (each with a type + optional landmark binding) and
+# a set of LandmarkDefs (5 upgrade stages each). Layouts are generated from a seed
+# so they are STABLE across sessions/devices and versioned — the same (seed,
+# version) always yields byte-identical tiles. Hand-authored and artist-sponsored
+# boards use the same shape.
+class_name BoardModel
+extends RefCounted
+
+# --- Tile type ids (data-driven strings; §6) -------------------------------
+const T_START := "start"
+const T_COINS_S := "coins_small"
+const T_COINS_M := "coins_medium"
+const T_COINS_L := "coins_large"
+const T_JACKPOT := "jackpot"
+const T_DICE := "dice"
+const T_MUSIC := "music_note"
+const T_ARTIST := "artist"
+const T_MYSTERY := "mystery"
+const T_REMIX := "remix"
+const T_TREASURE := "treasure"
+const T_LANDMARK := "landmark"
+const T_EVENT := "event"
+const T_BONUS := "bonus"
+const T_SHIELD := "shield"
+const T_REST := "rest"
+
+# One movement space on the board.
+class TileDef extends RefCounted:
+	var index: int = 0
+	var type: String = "rest"
+	var landmark_id: String = ""   # set only when type == T_LANDMARK
+
+	func _init(i: int = 0, t: String = "rest", lm: String = "") -> void:
+		index = i
+		type = t
+		landmark_id = lm
+
+	func to_dict() -> Dictionary:
+		return {"index": index, "type": type, "landmark_id": landmark_id}
+
+# An upgradeable landmark (5 stages; §7). Upgrade cost grows geometrically within
+# the board so later stages cost more without a hand-tuned table per board.
+class LandmarkDef extends RefCounted:
+	var id: String = ""
+	var name: String = ""
+	var max_level: int = 5
+	var base_cost: int = 100
+	var growth: float = 1.6
+
+	func _init(id_: String = "", name_: String = "", max_: int = 5,
+			base: int = 100, g: float = 1.6) -> void:
+		id = id_
+		name = name_
+		max_level = max_
+		base_cost = base
+		growth = g
+
+	# Coin cost to go from `level` → `level + 1` (level in 0..max_level-1).
+	func upgrade_cost(level: int) -> int:
+		return int(round(base_cost * pow(growth, level)))
+
+# A complete board definition.
+class Board extends RefCounted:
+	var board_id: int = 0
+	var name: String = ""
+	var chapter_id: int = 0
+	var theme: String = ""
+	var palette: Dictionary = {}          # {bg, accent, secondary} hex strings
+	var generation_seed: int = 0
+	var version: int = 1
+	var tile_count: int = 0
+	var path_type: String = "rounded_loop"
+	var difficulty: String = "beginner"
+	var tiles: Array = []                  # Array[TileDef]
+	var landmarks: Array = []              # Array[LandmarkDef]
+	var reward_dice: int = 0
+	var reward_coins: int = 0
+	var next_board_id: int = 0
+
+	func landmark_by_id(id: String) -> LandmarkDef:
+		for lm in landmarks:
+			if (lm as LandmarkDef).id == id:
+				return lm
+		return null
+
+	func tile_at(i: int) -> TileDef:
+		if tiles.is_empty():
+			return TileDef.new()
+		return tiles[clampi(i, 0, tiles.size() - 1)]
+
+# --- Deterministic generation ----------------------------------------------
+# Lay out `tile_count` tiles: START at index 0, the landmarks spread evenly
+# around the ring as T_LANDMARK tiles, and every remaining tile drawn from the
+# weighted distribution with the board's seed. Pure function of (seed, version,
+# inputs) → identical layout every time.
+static func generate(board_id: int, chapter_id: int, name: String, theme: String,
+		palette: Dictionary, seed: int, tile_count: int, path_type: String,
+		landmarks: Array, tile_weights: Dictionary, difficulty: String = "beginner",
+		reward_dice: int = 15, reward_coins: int = 1000, next_board_id: int = 0,
+		version: int = 1) -> Board:
+	var b := Board.new()
+	b.board_id = board_id
+	b.chapter_id = chapter_id
+	b.name = name
+	b.theme = theme
+	b.palette = palette.duplicate()
+	b.generation_seed = seed
+	b.version = version
+	b.tile_count = maxi(4, tile_count)
+	b.path_type = path_type
+	b.difficulty = difficulty
+	b.landmarks = landmarks
+	b.reward_dice = reward_dice
+	b.reward_coins = reward_coins
+	b.next_board_id = next_board_id if next_board_id != 0 else board_id + 1
+
+	# Place landmark tiles at evenly spaced slots (never index 0 = START).
+	var lm_slots := {}
+	var n := landmarks.size()
+	for j in range(n):
+		var idx := int(round(float(j + 1) * b.tile_count / float(n + 1)))
+		idx = clampi(idx, 1, b.tile_count - 1)
+		while lm_slots.has(idx):
+			idx = (idx % (b.tile_count - 1)) + 1
+		lm_slots[idx] = (landmarks[j] as LandmarkDef).id
+
+	var st := TourRoll.seed_state(seed & TourRoll.MASK)
+	var tiles: Array = []
+	for i in range(b.tile_count):
+		if i == 0:
+			tiles.append(TileDef.new(0, T_START))
+		elif lm_slots.has(i):
+			tiles.append(TileDef.new(i, T_LANDMARK, String(lm_slots[i])))
+		else:
+			tiles.append(TileDef.new(i, _weighted_pick(st, tile_weights)))
+	b.tiles = tiles
+	return b
+
+# Deterministic weighted pick advancing the shared PRNG state. Keys iterated in
+# sorted order so the pick is stable regardless of Dictionary insertion order.
+static func _weighted_pick(st: Array, weights: Dictionary) -> String:
+	var keys := weights.keys()
+	keys.sort()
+	var total := 0.0
+	for k in keys:
+		total += float(weights[k])
+	if total <= 0.0:
+		return T_REST
+	var r := TourRoll.next_(st) * total
+	for k in keys:
+		r -= float(weights[k])
+		if r < 0.0:
+			return String(k)
+	return String(keys[keys.size() - 1])
+
+# --- Hand-authored flagship: Board 1, "Melody Meadow" (§7/§15/§19) ----------
+static func melody_meadow() -> Board:
+	var landmarks: Array = [
+		LandmarkDef.new("starter_stage", "Starter Stage", 5, 80, 1.6),
+		LandmarkDef.new("vinyl_fountain", "Vinyl Fountain", 5, 120, 1.6),
+		LandmarkDef.new("melody_cafe", "Melody Café", 5, 160, 1.6),
+		LandmarkDef.new("music_garden", "Music Garden", 5, 220, 1.6),
+		LandmarkDef.new("sound_tower", "Sound Tower", 5, 300, 1.6),
+	]
+	# Warm, playful meadow palette (deep green + golden + sky) — never near-black.
+	var palette := {"bg": "#173a2b", "accent": "#ffd166", "secondary": "#4cc9f0"}
+	var weights := {
+		T_COINS_S: 20, T_COINS_M: 10, T_COINS_L: 5, T_DICE: 15, T_MUSIC: 15,
+		T_MYSTERY: 10, T_ARTIST: 10, T_REMIX: 5, T_EVENT: 5, T_BONUS: 5,
+	}
+	return generate(1, 1, "Melody Meadow", "musical_meadow", palette, 1001, 28,
+		"rounded_loop", landmarks, weights, "beginner", 15, 1000, 2, 1)
