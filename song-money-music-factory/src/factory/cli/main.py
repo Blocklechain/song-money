@@ -457,6 +457,13 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Serve the local review dashboard (localhost only)."""
+    from ..dashboard import serve
+    serve(port=args.port)
+    return 0
+
+
 # --------------------------------------------------------------------------
 # argparse wiring
 # --------------------------------------------------------------------------
