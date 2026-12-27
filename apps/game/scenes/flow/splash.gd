@@ -37,7 +37,7 @@ func _advance() -> void:
 	_advanced = true
 	# The World Board is the home / central hub of the game: launch straight into
 	# the player's living world, not a difficulty picker.
-	GameFlow.to_state(GameFlow.State.TOUR)
+	GameFlow.to_state(GameFlow.State.WORLD_BOARD)
 
 func _build_ui() -> void:
 	# Premium animated environment — never a plain near-black fill.

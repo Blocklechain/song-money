@@ -51,7 +51,7 @@ extends Node
 # World-Tour additive note: TOUR is appended at the END (=18) so every existing
 # enum value is preserved. It is the 3D board meta screen (docs/design/
 # world-tour-meta.md); the gameplay/PLAYING path is unchanged.
-enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR, TOUR_SOCIAL }
+enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR, TOUR_SOCIAL, WORLD_BOARD }
 
 # The inner gameplay-loop phases while on the PLAYING screen (SPEC §4).
 #   IDLE      — no attempt active.
@@ -186,6 +186,10 @@ const _VIEWS := {
 	# PLAYING path above is untouched.
 	State.TOUR: "res://scenes/tour/tour_board.tscn",
 	State.TOUR_SOCIAL: "res://scenes/tour/tour_social.tscn",
+	# The World Board — the dice/landmark main screen & home/hub (World Board spec).
+	# The 3D board game: rhythm play earns dice → roll → move → land rewards →
+	# upgrade landmarks → complete → unlock the next board.
+	State.WORLD_BOARD: "res://scenes/board/world_board.tscn",
 }
 
 # Additively-registered views (Phase-3 build agents may register extra screens

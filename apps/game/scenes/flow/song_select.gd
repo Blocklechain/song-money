@@ -73,7 +73,7 @@ func _build_ui() -> void:
 	# This is now the quick-play / Library screen, reached FROM the World Board
 	# (the home/hub). Offer a clear way back to the board plus the song browser.
 	col.add_child(_label("Quick Play", 60, C_MAGENTA, true))
-	col.add_child(_nav_button("◂  Back to Board", C_MAGENTA, GameFlow.State.TOUR))
+	col.add_child(_nav_button("◂  Back to Board", C_MAGENTA, GameFlow.State.WORLD_BOARD))
 	col.add_child(_nav_button("Browse Songs", C_CYAN, GameFlow.State.DISCOVER))
 
 	col.add_child(_label("— or jump straight in —", 26, C_MUTED, true))

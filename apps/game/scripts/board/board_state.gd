@@ -1,0 +1,147 @@
+# BoardState — the live, authoritative player state ON a board (World Board loop):
+# position, dice, coins, landmark levels, completion. Pure and tree-free so the
+# whole loop (roll → move → land → reward → upgrade → complete) is unit-testable.
+#
+# The SERVER remains authoritative for persistent dice/coins/rewards (§20); this
+# computes the same numbers for offline play + optimistic UI and serialises to
+# user:// via BoardStore. Board coins/dice are SEPARATE from the upload/unlock
+# token economy.
+class_name BoardState
+extends RefCounted
+
+# A fresh player starts with a small dice grant so the loop is immediately
+# playable; thereafter dice come primarily from rhythm performance (§1/§5).
+const STARTING_DICE := 10
+
+var board: BoardModel.Board = null
+var position: int = 0
+var dice: int = 0
+var coins: int = 0
+var landmark_levels: Dictionary = {}     # landmark_id → level (0..max_level)
+var final_challenge_done: bool = false
+var completed_board_ids: Array = []
+var roll_nonce: int = 0                   # bumped per roll (dedupe / determinism)
+
+func _init(b: BoardModel.Board = null) -> void:
+	if b != null:
+		set_board(b)
+
+# Bind a board, seeding any missing landmark levels to 0. Keeps existing levels
+# (so reloading a saved state does not wipe progress).
+func set_board(b: BoardModel.Board) -> void:
+	board = b
+	for lm in b.landmarks:
+		var id := (lm as BoardModel.LandmarkDef).id
+		if not landmark_levels.has(id):
+			landmark_levels[id] = 0
+
+static func new_player(b: BoardModel.Board) -> BoardState:
+	var s := BoardState.new(b)
+	s.dice = STARTING_DICE
+	return s
+
+func current_tile() -> BoardModel.TileDef:
+	return board.tile_at(position)
+
+func can_roll(multiplier: int = 1) -> bool:
+	return board != null and DiceRoller.can_roll(dice, multiplier)
+
+# Roll 2d6 and advance (looping). Spends the multiplier's dice charges and bumps
+# the nonce. Returns the movement plan (empty {} if unaffordable); the landing
+# reward is applied separately via grant_landing() so the UI can animate the hops
+# first, then credit on arrival.
+func roll(multiplier: int = 1) -> Dictionary:
+	if not can_roll(multiplier):
+		return {}
+	roll_nonce += 1
+	var charges := DiceRoller.charges_for(multiplier)
+	dice -= charges
+	var r := DiceRoller.roll(board.generation_seed, roll_nonce)
+	var from := position
+	position = (from + int(r.sum)) % board.tile_count
+	return {
+		"from": from, "to": position, "steps": int(r.sum),
+		"d1": int(r.d1), "d2": int(r.d2), "sum": int(r.sum),
+		"doubles": bool(r.doubles), "charges": charges, "multiplier": multiplier,
+	}
+
+# Credit the reward for the tile the player landed on, at the roll's multiplier
+# (multiplier scales landing rewards, not distance — §3).
+func grant_landing(multiplier: int = 1) -> Dictionary:
+	var tile := current_tile()
+	var gained_coins := BoardEconomy.coin_reward(tile.type, multiplier)
+	var gained_dice := 0
+	if tile.type == BoardModel.T_DICE:
+		gained_dice = BoardEconomy.dice_tile_reward(multiplier)
+	coins += gained_coins
+	dice += gained_dice
+	return {"tile": tile.type, "coins": gained_coins, "dice": gained_dice}
+
+# Dice earned from a completed song — the primary progression source (§5).
+func award_song_dice(grade: String, perfect_play: bool, full_combo: bool,
+		first_completion: bool) -> Dictionary:
+	var breakdown := BoardEconomy.dice_for_result(grade, perfect_play, full_combo, first_completion)
+	dice += int(breakdown.total)
+	return breakdown
+
+func landmark_level(id: String) -> int:
+	return int(landmark_levels.get(id, 0))
+
+func can_upgrade(id: String) -> bool:
+	var def := board.landmark_by_id(id) if board != null else null
+	if def == null:
+		return false
+	var cost := BoardEconomy.landmark_upgrade_cost(def, landmark_level(id))
+	return cost >= 0 and coins >= cost
+
+# Spend coins to upgrade a landmark one stage. Returns {ok, level, cost, maxed}.
+func upgrade_landmark(id: String) -> Dictionary:
+	var def := board.landmark_by_id(id) if board != null else null
+	if def == null:
+		return {"ok": false}
+	var lvl := landmark_level(id)
+	var cost := BoardEconomy.landmark_upgrade_cost(def, lvl)
+	if cost < 0 or coins < cost:
+		return {"ok": false}
+	coins -= cost
+	landmark_levels[id] = lvl + 1
+	return {"ok": true, "level": lvl + 1, "cost": cost, "maxed": (lvl + 1) >= def.max_level}
+
+func completion_fraction() -> float:
+	return BoardEconomy.completion_fraction(board, landmark_levels)
+
+func is_complete() -> bool:
+	return BoardEconomy.is_board_complete(board, landmark_levels, final_challenge_done)
+
+# Mark the current board complete and record it (idempotent).
+func mark_complete() -> void:
+	var id := board.board_id if board != null else 0
+	if id != 0 and not completed_board_ids.has(id):
+		completed_board_ids.append(id)
+
+func to_dict() -> Dictionary:
+	return {
+		"board_id": board.board_id if board != null else 0,
+		"version": board.version if board != null else 1,
+		"position": position, "dice": dice, "coins": coins,
+		"landmark_levels": landmark_levels.duplicate(),
+		"final_challenge_done": final_challenge_done,
+		"completed": completed_board_ids.duplicate(),
+		"roll_nonce": roll_nonce,
+	}
+
+static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
+	var s := BoardState.new(b)
+	s.position = clampi(int(d.get("position", 0)), 0, maxi(0, b.tile_count - 1))
+	s.dice = maxi(0, int(d.get("dice", 0)))
+	s.coins = maxi(0, int(d.get("coins", 0)))
+	var ll = d.get("landmark_levels", {})
+	if ll is Dictionary:
+		for k in ll:
+			s.landmark_levels[String(k)] = int(ll[k])
+	s.final_challenge_done = bool(d.get("final_challenge_done", false))
+	var comp = d.get("completed", [])
+	if comp is Array:
+		s.completed_board_ids = comp.duplicate()
+	s.roll_nonce = maxi(0, int(d.get("roll_nonce", 0)))
+	return s
