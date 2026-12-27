@@ -24,6 +24,8 @@ var roll_nonce: int = 0                   # bumped per roll (dedupe / determinis
 # Player character (token) cosmetics — changeable via unlocks (§ player identity).
 var selected_skin: String = "orb"
 var unlocked_skins: Array = ["orb"]
+var selected_dice: String = "standard"
+var unlocked_dice: Array = ["standard"]
 
 func _init(b: BoardModel.Board = null) -> void:
 	if b != null:
@@ -101,6 +103,21 @@ func select_skin(id: String) -> bool:
 		return true
 	return false
 
+func is_dice_unlocked(id: String) -> bool:
+	return unlocked_dice.has(id)
+
+func unlock_dice(id: String) -> bool:
+	if not unlocked_dice.has(id):
+		unlocked_dice.append(id)
+		return true
+	return false
+
+func select_dice(id: String) -> bool:
+	if is_dice_unlocked(id):
+		selected_dice = id
+		return true
+	return false
+
 # Credit the reward for the tile the player landed on, at the roll's multiplier
 # (multiplier scales landing rewards, not distance — §3).
 func grant_landing(multiplier: int = 1) -> Dictionary:
@@ -166,6 +183,8 @@ func to_dict() -> Dictionary:
 		"roll_nonce": roll_nonce,
 		"selected_skin": selected_skin,
 		"unlocked_skins": unlocked_skins.duplicate(),
+		"selected_dice": selected_dice,
+		"unlocked_dice": unlocked_dice.duplicate(),
 	}
 
 static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
@@ -190,4 +209,12 @@ static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
 			s.unlocked_skins.append(String(k))
 	if not s.unlocked_skins.has("orb"):
 		s.unlocked_skins.append("orb")
+	s.selected_dice = String(d.get("selected_dice", "standard"))
+	var dts = d.get("unlocked_dice", ["standard"])
+	if dts is Array and not dts.is_empty():
+		s.unlocked_dice = []
+		for k in dts:
+			s.unlocked_dice.append(String(k))
+	if not s.unlocked_dice.has("standard"):
+		s.unlocked_dice.append("standard")
 	return s

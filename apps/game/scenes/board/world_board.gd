@@ -750,14 +750,17 @@ func _animate_notes(delta: float) -> void:
 # 3D physics dice — real dice tumble + settle; the top faces drive movement
 # ---------------------------------------------------------------------------
 func _die_faces() -> Array:
-	# local face direction -> pip value (opposite faces sum to 7)
+	# local face direction -> pip value, drawn from the equipped dice type (the 6
+	# values are listed in exactly this face order in DiceTypes).
+	var did: String = _state.selected_dice if _state != null else DiceTypes.DEFAULT_ID
+	var v: Array = DiceTypes.faces_for(did)
 	return [
-		{"dir": Vector3(0, 1, 0), "v": 1, "rot": Vector3(-90, 0, 0)},
-		{"dir": Vector3(0, -1, 0), "v": 6, "rot": Vector3(90, 0, 0)},
-		{"dir": Vector3(1, 0, 0), "v": 2, "rot": Vector3(0, 90, 0)},
-		{"dir": Vector3(-1, 0, 0), "v": 5, "rot": Vector3(0, -90, 0)},
-		{"dir": Vector3(0, 0, 1), "v": 3, "rot": Vector3(0, 0, 0)},
-		{"dir": Vector3(0, 0, -1), "v": 4, "rot": Vector3(0, 180, 0)},
+		{"dir": Vector3(0, 1, 0), "v": int(v[0]), "rot": Vector3(-90, 0, 0)},
+		{"dir": Vector3(0, -1, 0), "v": int(v[1]), "rot": Vector3(90, 0, 0)},
+		{"dir": Vector3(1, 0, 0), "v": int(v[2]), "rot": Vector3(0, 90, 0)},
+		{"dir": Vector3(-1, 0, 0), "v": int(v[3]), "rot": Vector3(0, -90, 0)},
+		{"dir": Vector3(0, 0, 1), "v": int(v[4]), "rot": Vector3(0, 0, 0)},
+		{"dir": Vector3(0, 0, -1), "v": int(v[5]), "rot": Vector3(0, 180, 0)},
 	]
 
 func _make_die() -> RigidBody3D:
@@ -768,7 +771,8 @@ func _make_die() -> RigidBody3D:
 	box.size = Vector3(0.55, 0.55, 0.55)
 	mesh.mesh = box
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#fffdf5")
+	var did: String = _state.selected_dice if _state != null else DiceTypes.DEFAULT_ID
+	mat.albedo_color = DiceTypes.color_for(did)
 	mat.roughness = 0.16
 	mat.metallic = 0.15
 	mat.metallic_specular = 0.75
@@ -811,8 +815,15 @@ func _die_top_value(body: RigidBody3D) -> int:
 # Headless: fall back to the deterministic roller so logic stays testable.
 func _roll_dice_3d(count: int = 2) -> Array:
 	if not is_inside_tree():
-		var r := DiceRoller.roll(_board.generation_seed, _state.roll_nonce)
-		return [int(r.d1), int(r.d2)]
+		# Deterministic fallback for headless/offline: sample `count` values from the
+		# equipped dice type's faces (seeded by the board + roll nonce).
+		var faces: Array = DiceTypes.faces_for(_state.selected_dice)
+		var out: Array = []
+		var h: int = (_board.generation_seed * 1103515245 + _state.roll_nonce * 12345 + 1013904223)
+		for i in range(count):
+			h = (h * 1103515245 + 12345) & 0x7fffffff
+			out.append(int(faces[h % faces.size()]))
+		return out
 	var dice: Array = []
 	for i in range(count):
 		var d := _make_die()
@@ -833,10 +844,18 @@ func _roll_dice_3d(count: int = 2) -> Array:
 # Auto-unlock any skins earned by the latest progress and announce new ones.
 func _refresh_unlocks() -> void:
 	var gained := CharacterSkins.refresh(_state)
+	var gained_dice := DiceTypes.refresh(_state)
+	if gained.is_empty() and gained_dice.is_empty():
+		return
+	BoardStore.save(_state)
+	var msgs: Array = []
 	if not gained.is_empty():
-		BoardStore.save(_state)
 		var names := gained.map(func(id): return CharacterSkins.by_id(id).name)
-		_set_status("New character unlocked: %s!" % ", ".join(names))
+		msgs.append("character %s" % ", ".join(names))
+	if not gained_dice.is_empty():
+		var dnames := gained_dice.map(func(id): return DiceTypes.by_id(id).name)
+		msgs.append("dice %s" % ", ".join(dnames))
+	_set_status("Unlocked: %s!" % " · ".join(msgs))
 
 # ---------------------------------------------------------------------------
 # HUD
@@ -909,7 +928,7 @@ func _build_hud() -> void:
 	# Rankings and Tour were removed; the catalog is the AI-generated set assigned
 	# to each board).
 	var char_btn := _nav_button_styled("Character")
-	char_btn.pressed.connect(_cycle_character)
+	char_btn.pressed.connect(_open_loadout)
 	nav.add_child(char_btn)
 	nav.add_child(_nav_button("Settings", GameFlow.State.SETTINGS))
 	bottom.add_child(nav)
@@ -969,11 +988,18 @@ func _on_roll() -> void:
 		return
 	BoardStore.save(_state)
 	_set_status("Rolling…")
-	var vals := await _roll_dice_3d(2)
-	var d1: int = int(vals[0])
-	var d2: int = int(vals[1])
-	var steps := d1 + d2
-	_set_status("🎲 %d + %d = %d%s" % [d1, d2, steps, ("  ·  DOUBLES!" if d1 == d2 else "")])
+	var dcount: int = DiceTypes.count_for(_state.selected_dice)
+	var vals := await _roll_dice_3d(dcount)
+	var steps := 0
+	var parts: Array = []
+	for v in vals:
+		steps += int(v)
+		parts.append(str(int(v)))
+	var doubles: bool = vals.size() == 2 and int(vals[0]) == int(vals[1])
+	var sum_txt: String = " + ".join(PackedStringArray(parts))
+	if parts.size() > 1:
+		sum_txt += " = %d" % steps
+	_set_status("🎲 %s%s" % [sum_txt, ("  ·  DOUBLES!" if doubles else "")])
 	var plan := _state.apply_steps(steps)
 	BoardStore.save(_state)
 	await _animate_move(int(plan.from), int(plan.to))
@@ -1136,20 +1162,22 @@ func _go(state: int) -> void:
 		GameFlow.pending_leaderboard_scope = "global"
 	GameFlow.to_state(state)
 
-# Cycle the player character to the next UNLOCKED skin; otherwise hint at the next
-# one to earn. Changing the skin rebuilds the token in place.
-func _cycle_character() -> void:
+# Open the loadout menu — choose the character skin AND the dice type. Equipping a
+# skin rebuilds the token in place; equipping dice takes effect on the next roll.
+func _open_loadout() -> void:
 	if _busy:
 		return
-	var next_id := CharacterSkins.next_unlocked(_state.selected_skin, _state)
-	if next_id != _state.selected_skin:
-		_state.select_skin(next_id)
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var menu := LoadoutMenu.new()
+	layer.add_child(menu)
+	add_child(layer)
+	menu.skin_chosen.connect(func(id):
 		BoardStore.save(_state)
 		rebuild_token()
-		_set_status("Character: %s" % CharacterSkins.by_id(next_id).name)
-		return
-	for s in CharacterSkins.CATALOG:
-		if not _state.is_skin_unlocked(s.id):
-			_set_status("Next character ‘%s’ — %s" % [s.name, s.unlock])
-			return
-	_set_status("All characters unlocked!")
+		_set_status("Character: %s" % CharacterSkins.by_id(id).name))
+	menu.dice_chosen.connect(func(id):
+		BoardStore.save(_state)
+		_set_status("Dice: %s" % DiceTypes.by_id(id).name))
+	menu.closed.connect(func(): layer.queue_free())
+	menu.open(_state)
