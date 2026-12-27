@@ -252,7 +252,7 @@ func _on_back() -> void:
 	if closed.get_connections().size() > 0:
 		closed.emit()
 	else:
-		GameFlow.to_state(GameFlow.State.DISCOVER)
+		GameFlow.to_state(GameFlow.State.WORLD_BOARD)
 
 func _mark_dirty() -> void:
 	if _status != null:

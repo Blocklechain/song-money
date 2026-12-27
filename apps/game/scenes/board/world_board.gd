@@ -606,12 +606,12 @@ func _build_hud() -> void:
 	var nav := HBoxContainer.new()
 	nav.alignment = BoxContainer.ALIGNMENT_CENTER
 	nav.add_theme_constant_override("separation", 12)
-	nav.add_child(_nav_button("Library", GameFlow.State.SONG_SELECT))
-	nav.add_child(_nav_button("Rankings", GameFlow.State.LEADERBOARD))
+	# The board is the home/hub — only Character + Settings remain (Library,
+	# Rankings and Tour were removed; the catalog is the AI-generated set assigned
+	# to each board).
 	var char_btn := _nav_button_styled("Character")
 	char_btn.pressed.connect(_cycle_character)
 	nav.add_child(char_btn)
-	nav.add_child(_nav_button("Tour", GameFlow.State.TOUR))
 	nav.add_child(_nav_button("Settings", GameFlow.State.SETTINGS))
 	bottom.add_child(nav)
 

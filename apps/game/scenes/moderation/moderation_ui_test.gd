@@ -15,7 +15,6 @@ extends TestBase
 
 const REPORT_SCENE := "res://scenes/moderation/report_dialog.tscn"
 const BLOCK_SCENE := "res://scenes/moderation/block_confirm.tscn"
-const SONG_DETAIL_SCENE := "res://scenes/catalog/song_detail.tscn"
 const CAMPAIGN_SCENE := "res://scenes/campaign/campaign_page.tscn"
 const PROFILE_SCENE := "res://scenes/leaderboard/player_profile.tscn"
 
@@ -122,26 +121,6 @@ func test_block_dialog_needs_a_target() -> void:
 	d.open({"user_id": "", "display_name": ""})
 	assert_false(d.can_confirm(), "no target → nothing to confirm")
 	d.free()
-
-# ---------------------------------------------------------------------------
-# Entry points: song detail → report song / report artist
-# ---------------------------------------------------------------------------
-func test_song_detail_reports_song_and_artist() -> void:
-	var sd = load(SONG_DETAIL_SCENE).instantiate()
-	await sd.load_song(SONG_ID)
-
-	sd.report_song()
-	var d = sd.report_dialog()
-	assert_true(d.visible, "report dialog opens from the overflow menu")
-	var ps: Dictionary = d.payload()
-	assert_eq(ps["kind"], "song")
-	assert_eq(ps["target_id"], sd.detail().song_id, "targets the shown song")
-
-	sd.report_artist()
-	var pa: Dictionary = sd.report_dialog().payload()
-	assert_eq(pa["kind"], "artist")
-	assert_eq(pa["target_id"], sd.detail().artist.artist_id, "targets the song's artist")
-	sd.free()
 
 # ---------------------------------------------------------------------------
 # Entry point: campaign page → report campaign

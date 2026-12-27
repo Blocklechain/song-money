@@ -157,8 +157,8 @@ const _VIEWS := {
 	State.PLAYING: "res://scenes/game/game.tscn",
 	# Phase-3 catalog/economy surfaces (SPEC §8/§10). Additive; the PLAYING path
 	# above is untouched. RESULTS still has no view (the gameplay scene owns it).
-	State.DISCOVER: "res://scenes/catalog/catalog.tscn",
-	State.SONG_DETAIL: "res://scenes/catalog/song_detail.tscn",
+	# Discover (catalog browse) + Song-Detail removed — the catalog is the AI set
+	# assigned to each World Board, reached by playing the board, not browsed.
 	State.WALLET: "res://scenes/economy/wallet.tscn",
 	State.STORE: "res://scenes/economy/store.tscn",
 	# Phase-4 leaderboard surfaces (SPEC §16/§21). Additive; the PLAYING path above
@@ -182,10 +182,8 @@ const _VIEWS := {
 	# own "done" targeted the dead MENU state and nothing routed in). Registering a
 	# view makes it a first-class destination.
 	State.CALIBRATION: "res://scenes/calibration/calibration.tscn",
-	# World-Tour board meta (docs/design/world-tour-meta.md). Additive; the
-	# PLAYING path above is untouched.
-	State.TOUR: "res://scenes/tour/tour_board.tscn",
-	State.TOUR_SOCIAL: "res://scenes/tour/tour_social.tscn",
+	# The legacy World-Tour board + social screens were removed; the World Board is
+	# the home/hub. (The TOUR/TOUR_SOCIAL enum values are retained but unmapped.)
 	# The World Board — the dice/landmark main screen & home/hub (World Board spec).
 	# The 3D board game: rhythm play earns dice → roll → move → land rewards →
 	# upgrade landmarks → complete → unlock the next board.
@@ -413,7 +411,8 @@ func quit_to_menu() -> void:
 	_notes_resolved = 0
 	_conductor_finished = false
 	_set_play_state(PlayState.IDLE)
-	to_state(State.SONG_SELECT)
+	# The World Board is the home/hub — quitting a gig returns there.
+	to_state(State.WORLD_BOARD)
 
 # ============================================================================
 # Count-in (pre-roll; NOT the music clock — SPEC §5)

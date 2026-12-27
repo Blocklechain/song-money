@@ -455,10 +455,10 @@ func _on_continue(_data) -> void:
 	# screen for a challenge "race" (return_to), which resolves it + shows the
 	# result. pending_tour_gig stays set so that screen can resolve it on entry.
 	if GameFlow.is_tour_gig_active():
-		var back: int = int(GameFlow.pending_tour_gig.get("return_to", GameFlow.State.TOUR))
+		var back: int = int(GameFlow.pending_tour_gig.get("return_to", GameFlow.State.WORLD_BOARD))
 		GameFlow.to_state(back)
 		return
-	GameFlow.to_state(GameFlow.State.SONG_SELECT)
+	GameFlow.to_state(GameFlow.State.WORLD_BOARD)
 	if not GameFlow.is_navigation_enabled():
 		_show_select(true)
 

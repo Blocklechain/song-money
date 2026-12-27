@@ -84,7 +84,7 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 16)
 	col.add_child(header)
 	var back := SmTheme.make_button("‹ Back", SmTheme.MUTED)
-	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.DISCOVER))
+	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.WORLD_BOARD))
 	header.add_child(back)
 	var title := SmTheme.make_label("WALLET", SmTheme.SIZE_TITLE, SmTheme.VIOLET)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL

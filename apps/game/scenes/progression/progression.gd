@@ -86,7 +86,7 @@ func _ensure_built() -> void:
 	root.add_child(_body)
 
 	var back := ProgressionUi.back_button()
-	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.DISCOVER))
+	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.WORLD_BOARD))
 	root.add_child(back)
 
 func _set_source_label(is_fixture: bool) -> void:

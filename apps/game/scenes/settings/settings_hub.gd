@@ -75,4 +75,4 @@ func _close_active() -> void:
 		_menu.visible = true
 
 func _on_back() -> void:
-	GameFlow.to_state(GameFlow.State.DISCOVER)
+	GameFlow.to_state(GameFlow.State.WORLD_BOARD)

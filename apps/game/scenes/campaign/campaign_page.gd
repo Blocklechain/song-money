@@ -455,7 +455,7 @@ func _ensure_built() -> void:
 
 func _on_back() -> void:
 	CampaignNav.clear_pending_campaign_id(GameFlow)
-	GameFlow.to_state(GameFlow.State.DISCOVER)
+	GameFlow.to_state(GameFlow.State.WORLD_BOARD)
 
 func _show_error(message: String) -> void:
 	if status_label != null:

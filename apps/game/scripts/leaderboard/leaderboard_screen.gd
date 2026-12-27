@@ -475,6 +475,6 @@ func _on_back() -> void:
 	# Return to where the player came from: a song-scoped board came from the song
 	# detail; a global board came from discovery.
 	if _scope == LeaderboardDTO.SCOPE_GLOBAL:
-		GameFlow.to_state(GameFlow.State.DISCOVER)
+		GameFlow.to_state(GameFlow.State.WORLD_BOARD)
 	else:
 		GameFlow.to_state(GameFlow.State.SONG_DETAIL)

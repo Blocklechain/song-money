@@ -184,11 +184,11 @@ func test_restart_resets_the_attempt() -> void:
 	assert_eq(flow.play_state, flow.PlayState.COMPLETE, "second attempt completes normally")
 	flow.free()
 
-func test_quit_returns_to_song_select_and_idles_the_loop() -> void:
+func test_quit_returns_to_board_and_idles_the_loop() -> void:
 	var flow = _make_flow()
 	flow.start_song(_make_chart(2), null)
 	_finish_countdown(flow)
 	flow.quit_to_menu()
 	assert_eq(flow.play_state, flow.PlayState.IDLE, "quit idles the gameplay loop")
-	assert_eq(flow.state, flow.State.SONG_SELECT, "quit returns to song select")
+	assert_eq(flow.state, flow.State.WORLD_BOARD, "quit returns to the World Board (home/hub)")
 	flow.free()

@@ -73,7 +73,7 @@ func _ensure_built() -> void:
 	scroll.add_child(_list)
 
 	var back := ProgressionUi.back_button()
-	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.DISCOVER))
+	back.pressed.connect(func(): GameFlow.to_state(GameFlow.State.WORLD_BOARD))
 	root.add_child(back)
 
 func _populate(resp: ProgressionDTO.ChallengesResponse, is_fixture: bool) -> void:
