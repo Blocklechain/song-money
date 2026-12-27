@@ -35,14 +35,13 @@ func _advance() -> void:
 	if _advanced:
 		return
 	_advanced = true
-	GameFlow.to_state(GameFlow.State.SONG_SELECT)
+	# The World Board is the home / central hub of the game: launch straight into
+	# the player's living world, not a difficulty picker.
+	GameFlow.to_state(GameFlow.State.TOUR)
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = C_BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Premium animated environment — never a plain near-black fill.
+	add_child(SmBackground.make())
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

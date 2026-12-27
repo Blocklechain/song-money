@@ -23,6 +23,12 @@
 # node paths to keep in sync.
 extends Control
 
+# Emitted when the player taps Save & back. When the Settings hub opens this
+# screen as a child overlay it listens for this to restore its menu; standalone
+# (no listener) the screen falls through to GameFlow, exactly like the other
+# settings sub-screens.
+signal closed
+
 const TARGET_TAPS := 16
 const BPM := 120.0
 const BEATS_IN_LOOP := 8
@@ -285,8 +291,12 @@ func _on_save_back() -> void:
 	# explicit, then hand back to the flow state machine.
 	CalibrationStore.save_config()
 	_audio.stop()
-	if GameFlow != null:
-		GameFlow.to_state(GameFlow.State.MENU)
+	# Prefer the overlay host (Settings hub) if one is listening; otherwise return
+	# through the flow machine to the Settings hub (not the old dead MENU state).
+	if closed.get_connections().size() > 0:
+		closed.emit()
+	elif GameFlow != null:
+		GameFlow.to_state(GameFlow.State.SETTINGS)
 
 # ---------------------------------------------------------------------------
 # Visual-offset preview (presentation-only animation)

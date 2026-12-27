@@ -96,11 +96,14 @@ func build() -> void:
 # Composition
 # ===========================================================================
 func _build_background() -> void:
-	var bg := ColorRect.new()
-	bg.color = C_BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Premium animated environment sitting BEHIND the reactive VisualizerHost
+	# (which pins itself to z_index -10). An opaque near-black fill here previously
+	# drew IN FRONT of the host (z 0 > -10) and occluded the visualizer entirely —
+	# so gameplay looked flat/near-black. z -20 keeps this layer behind the host,
+	# letting the music-reactive visualizer read on top of a colourful base and
+	# honouring the no-black-backgrounds direction.
+	add_child(SmBackground.make(SmBackground.DEFAULT_TOP, SmBackground.DEFAULT_BOTTOM,
+		SmBackground.DEFAULT_ACCENT, -20))
 
 func _compose_scene() -> void:
 	# Reactive visualizer (SPEC §7). Mount the shared VisualizerHost — NOT a single

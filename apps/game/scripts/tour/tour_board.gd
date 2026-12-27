@@ -330,45 +330,70 @@ func _build_hud() -> void:
 	top.add_child(_energy_label)
 	root.add_child(top)
 
-	var bottom := HBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left = 24; bottom.offset_top = -140; bottom.offset_right = -24; bottom.offset_bottom = -40
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The board is the home / hub: the other surfaces live one tap off it. A compact
+	# secondary-nav row sits above the big primary actions (World Board HUD §9).
+	var bottom_col := VBoxContainer.new()
+	bottom_col.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_col.offset_left = 24; bottom_col.offset_top = -224; bottom_col.offset_right = -24; bottom_col.offset_bottom = -32
+	bottom_col.alignment = BoxContainer.ALIGNMENT_END
+	bottom_col.add_theme_constant_override("separation", 16)
+
+	var nav := HBoxContainer.new()
+	nav.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav.add_theme_constant_override("separation", 10)
+	nav.add_child(_nav_button("Library", GameFlow.State.SONG_SELECT))
+	nav.add_child(_nav_button("Discover", GameFlow.State.DISCOVER))
+	nav.add_child(_nav_button("Rankings", GameFlow.State.LEADERBOARD))
+	nav.add_child(_nav_button("Progress", GameFlow.State.PROGRESSION))
+	nav.add_child(_nav_button("Challenges", GameFlow.State.TOUR_SOCIAL))
+	nav.add_child(_nav_button("Settings", GameFlow.State.SETTINGS))
+	bottom_col.add_child(nav)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 20)
 	_roll_btn = Button.new()
 	_roll_btn.text = "Drop the Needle"
 	_roll_btn.custom_minimum_size = Vector2(260, 90)
 	_roll_btn.pressed.connect(_on_roll)
-	bottom.add_child(_roll_btn)
+	actions.add_child(_roll_btn)
 	_gig_btn = Button.new()
 	_gig_btn.text = "Play Gig"
 	_gig_btn.custom_minimum_size = Vector2(200, 90)
 	_gig_btn.visible = false
 	_gig_btn.pressed.connect(_on_play_gig)
-	bottom.add_child(_gig_btn)
+	actions.add_child(_gig_btn)
 	_travel_btn = Button.new()
 	_travel_btn.text = "Travel ▸ Next City"
 	_travel_btn.custom_minimum_size = Vector2(240, 90)
 	_travel_btn.visible = false
 	_travel_btn.pressed.connect(_on_travel)
-	bottom.add_child(_travel_btn)
-	var social_btn := Button.new()
-	social_btn.text = "Challenges"
-	social_btn.custom_minimum_size = Vector2(200, 90)
-	social_btn.pressed.connect(func(): GameFlow.to_state(GameFlow.State.TOUR_SOCIAL))
-	bottom.add_child(social_btn)
-	var home_btn := Button.new()
-	home_btn.text = "◂ Menu"
-	home_btn.custom_minimum_size = Vector2(160, 90)
-	home_btn.pressed.connect(func(): GameFlow.to_state(GameFlow.State.SONG_SELECT))
-	bottom.add_child(home_btn)
-	root.add_child(bottom)
+	actions.add_child(_travel_btn)
+	bottom_col.add_child(actions)
+
+	root.add_child(bottom_col)
 
 	_status_label = Label.new()
 	_status_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_status_label.offset_top = -170
+	_status_label.offset_top = -240
 	root.add_child(_status_label)
 
 	add_child(_hud)
+
+# A compact secondary-nav button that leaves the board for another home surface.
+func _nav_button(text: String, state: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(150, 56)
+	b.add_theme_font_size_override("font_size", 24)
+	b.pressed.connect(func(): _go(state))
+	return b
+
+# Navigate to a top-level destination, priming any handoff the target needs.
+func _go(state: int) -> void:
+	if state == GameFlow.State.LEADERBOARD:
+		GameFlow.pending_leaderboard_scope = "global"
+	GameFlow.to_state(state)
 
 func _update_hud() -> void:
 	if _city_label == null:

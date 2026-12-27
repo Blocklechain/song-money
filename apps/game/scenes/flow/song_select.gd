@@ -54,11 +54,8 @@ func _nav_button(text: String, color: Color, state: int) -> Button:
 
 # ---------------------------------------------------------------------------
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = C_BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Premium animated environment — never a plain near-black fill.
+	add_child(SmBackground.make())
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -73,13 +70,13 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 40)
 	margin.add_child(col)
 
-	# Brand + the headline entry point: the World Tour board meta. The quick-play
-	# song/difficulty picker lives below it.
-	col.add_child(_label("song.money", 60, C_MAGENTA, true))
-	col.add_child(_nav_button("▶  WORLD TOUR", C_MAGENTA, GameFlow.State.TOUR))
+	# This is now the quick-play / Library screen, reached FROM the World Board
+	# (the home/hub). Offer a clear way back to the board plus the song browser.
+	col.add_child(_label("Quick Play", 60, C_MAGENTA, true))
+	col.add_child(_nav_button("◂  Back to Board", C_MAGENTA, GameFlow.State.TOUR))
 	col.add_child(_nav_button("Browse Songs", C_CYAN, GameFlow.State.DISCOVER))
 
-	col.add_child(_label("— or quick play —", 26, C_MUTED, true))
+	col.add_child(_label("— or jump straight in —", 26, C_MUTED, true))
 	col.add_child(_label("SELECT SONG", 36, C_CYAN, true))
 	col.add_child(_song_card())
 	col.add_child(_label("CHOOSE DIFFICULTY", 30, C_MUTED, true))

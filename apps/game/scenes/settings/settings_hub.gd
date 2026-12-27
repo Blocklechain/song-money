@@ -15,6 +15,9 @@ const ACCESSIBILITY := preload("res://scenes/settings/accessibility_settings.tsc
 # deletion must be reachable). The screen is self-contained + emits `closed`, so
 # it opens as a hub sub-screen exactly like the two above.
 const ACCOUNT_SETTINGS := preload("res://scenes/settings/account_settings.tscn")
+# Calibration (SPEC §5) — audio-latency + visual-offset tuning. Opens as a hub
+# sub-screen exactly like the others (it emits `closed`).
+const CALIBRATION := preload("res://scenes/calibration/calibration.tscn")
 
 var _menu: Control = null
 var _active_child: Control = null
@@ -24,10 +27,8 @@ func _ready() -> void:
 	_build_menu()
 
 func _build_menu() -> void:
-	var bg := ColorRect.new()
-	bg.color = SmTheme.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	# Premium animated environment — never a plain near-black fill.
+	add_child(SmBackground.make())
 
 	_menu = VBoxContainer.new()
 	_menu.set_anchors_preset(Control.PRESET_CENTER)
@@ -43,6 +44,10 @@ func _build_menu() -> void:
 	var access_btn := SmTheme.make_button("Accessibility & Performance", SmTheme.CYAN, true)
 	access_btn.pressed.connect(_open.bind(ACCESSIBILITY))
 	_menu.add_child(access_btn)
+
+	var calibration_btn := SmTheme.make_button("Calibration", SmTheme.CYAN, true)
+	calibration_btn.pressed.connect(_open.bind(CALIBRATION))
+	_menu.add_child(calibration_btn)
 
 	var account_btn := SmTheme.make_button("Account & Privacy", SmTheme.MAGENTA, true)
 	account_btn.pressed.connect(_open.bind(ACCOUNT_SETTINGS))

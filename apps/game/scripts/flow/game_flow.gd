@@ -178,6 +178,10 @@ const _VIEWS := {
 	# consent, data export, and account DELETION with its grace window) as a
 	# self-contained sub-screen, so account deletion is reachable in-app.
 	State.SETTINGS: "res://scenes/settings/settings_hub.tscn",
+	# Calibration (SPEC §5). Opened from the Settings hub; previously orphaned (its
+	# own "done" targeted the dead MENU state and nothing routed in). Registering a
+	# view makes it a first-class destination.
+	State.CALIBRATION: "res://scenes/calibration/calibration.tscn",
 	# World-Tour board meta (docs/design/world-tour-meta.md). Additive; the
 	# PLAYING path above is untouched.
 	State.TOUR: "res://scenes/tour/tour_board.tscn",
