@@ -78,7 +78,7 @@ def main() -> int:
     # decimation backend is unavailable).
     try:
         if len(mesh.faces) > args.faces:
-            mesh = mesh.simplify_quadric_decimation(args.faces)
+            mesh = mesh.simplify_quadric_decimation(face_count=args.faces)
             print(f"[gen] decimated -> faces={len(mesh.faces)}", flush=True)
     except Exception as exc:  # noqa: BLE001 - optional optimisation
         print(f"[gen] WARN decimation skipped: {exc}", flush=True)
