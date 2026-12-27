@@ -58,20 +58,31 @@ static func build_token(id: String) -> Node3D:
 	var skin := by_id(id)
 	var root := Node3D.new()
 	root.name = "PlayerToken"
-	var mi := MeshInstance3D.new()
-	mi.name = "SkinMesh"
-	mi.mesh = _mesh_for(String(skin.shape))
 	var col := Color(String(skin.color))
 	var glow := Color(String(skin.glow))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.metallic = 0.6
-	mat.roughness = 0.15
-	mat.emission_enabled = true
-	mat.emission = glow
-	mat.emission_energy_multiplier = float(skin.energy)
-	mi.material_override = mat
-	root.add_child(mi)
+
+	# Prefer a Tencent Hunyuan3D hero model when the device is in the licensed
+	# Territory AND the GLB has been generated; otherwise the fully-owned
+	# procedural mesh. Either way the node is named "SkinMesh" so the board's bob
+	# animation finds it. (See HunyuanAssets / TerritoryGate / THIRD_PARTY_NOTICES.)
+	var hero := HunyuanAssets.instance("skin_" + id)
+	if hero != null:
+		hero.name = "SkinMesh"
+		_fit_hero(hero, 0.9)
+		root.add_child(hero)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.name = "SkinMesh"
+		mi.mesh = _mesh_for(String(skin.shape))
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.metallic = 0.6
+		mat.roughness = 0.15
+		mat.emission_enabled = true
+		mat.emission = glow
+		mat.emission_energy_multiplier = float(skin.energy)
+		mi.material_override = mat
+		root.add_child(mi)
 
 	# An orbiting glowing ring halo (tilted) — animated by the board's _process.
 	var ring := MeshInstance3D.new()
@@ -136,6 +147,43 @@ static func _sparkles(col: Color) -> GPUParticles3D:
 	dot.material = dmat
 	p.draw_pass_1 = dot
 	return p
+
+# Scale + centre an imported GLB hero so it fills roughly `target_h` units tall
+# and sits centred on the token origin (so the board's bob animation reads the
+# same as for the procedural mesh).
+static func _fit_hero(node: Node3D, target_h: float = 0.9) -> void:
+	var box := _combined_aabb(node)
+	if box.size.y <= 0.0001:
+		return
+	var s := target_h / box.size.y
+	node.scale = Vector3(s, s, s)
+	var centre := (box.position + box.size * 0.5) * s
+	node.position = Vector3(-centre.x, -centre.y, -centre.z)
+
+# Merged AABB of every MeshInstance3D under `root`, in root-local space.
+static func _combined_aabb(root: Node3D) -> AABB:
+	var acc := AABB()
+	var has := false
+	var stack: Array = []
+	for c in root.get_children():
+		stack.append([c, Transform3D.IDENTITY])
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var n: Node = item[0]
+		var xf: Transform3D = item[1]
+		if n is Node3D:
+			xf = xf * (n as Node3D).transform
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var local := (n as MeshInstance3D).mesh.get_aabb()
+			var world := xf * local
+			if has:
+				acc = acc.merge(world)
+			else:
+				acc = world
+				has = true
+		for ch in n.get_children():
+			stack.append([ch, xf])
+	return acc if has else AABB()
 
 static func _mesh_for(shape: String) -> Mesh:
 	match shape:
