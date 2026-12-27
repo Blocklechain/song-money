@@ -220,13 +220,27 @@ func _make_landmark(id: String, base_pos: Vector3) -> Node3D:
 
 	# A Hunyuan3D GLB building when licensed + present; it sits on the ground and
 	# grows (scales up) with level. Otherwise the procedural tapered tower below.
-	var hero := HunyuanAssets.instance("landmark_" + id)
+	# A FULLY-BUILT landmark "pops" to its baked-texture variant (<id>_tex.glb) —
+	# the textured mesh carries its own albedo, so it is NOT re-painted; a
+	# shape-only mesh still gets the tinted material.
+	var lid := "landmark_" + id
+	var fully_built: bool = level >= def.max_level
+	var h := 1.1 + 0.18 * float(level)
+	var textured := false
+	var hero: Node3D = null
+	if fully_built:
+		hero = HunyuanAssets.instance_textured(lid)
+		textured = hero != null
+	if hero == null:
+		hero = HunyuanAssets.instance(lid)
 	if hero != null:
-		var h := 1.1 + 0.18 * float(level)
 		_fit_landmark(hero, h)
-		CharacterSkins._paint_hero(hero, base_col, top_col, 0.45 + 0.1 * float(level))
+		if not textured:
+			CharacterSkins._paint_hero(hero, base_col, top_col, 0.45 + 0.1 * float(level))
 		root.add_child(hero)
 		_crown_landmark(root, top_col, level, h + 0.1)
+		if fully_built:
+			_celebrate_landmark(root, top_col, h + 0.1)
 		return root
 
 	var tiers := maxi(1, level + 1)   # stage 0 = a single platform; grows with level
@@ -316,6 +330,62 @@ func _crown_landmark(root: Node3D, top_col: Color, level: int, top_y: float) -> 
 	lamp.omni_range = 4.0
 	lamp.position = Vector3(0, top_y, 0)
 	root.add_child(lamp)
+
+# A fully-built landmark earns a celebratory golden halo + a ring of rising
+# sparkles, so "maxed" reads as special even before the baked textures exist.
+func _celebrate_landmark(root: Node3D, top_col: Color, top_y: float) -> void:
+	var halo := MeshInstance3D.new()
+	halo.name = "FullyBuiltHalo"
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.34
+	ring.outer_radius = 0.42
+	ring.rings = 32
+	ring.ring_segments = 12
+	halo.mesh = ring
+	halo.position = Vector3(0, top_y + 0.18, 0)
+	halo.rotation_degrees = Vector3(90, 0, 0)
+	var hmat := StandardMaterial3D.new()
+	var gold := Color("#ffd166")
+	hmat.albedo_color = gold
+	hmat.emission_enabled = true
+	hmat.emission = gold.lightened(0.25)
+	hmat.emission_energy_multiplier = 2.4
+	halo.material_override = hmat
+	root.add_child(halo)
+
+	var fx := GPUParticles3D.new()
+	fx.name = "FullyBuiltSparkles"
+	fx.amount = 40
+	fx.lifetime = 2.2
+	fx.position = Vector3(0, top_y * 0.5, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_radius = 0.5
+	pm.emission_ring_inner_radius = 0.42
+	pm.emission_ring_height = 0.05
+	pm.emission_ring_axis = Vector3.UP
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.7
+	pm.gravity = Vector3(0, -0.15, 0)
+	pm.scale_min = 0.03
+	pm.scale_max = 0.08
+	pm.color = top_col.lightened(0.3)
+	fx.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.09, 0.09)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.emission_enabled = true
+	sm.emission = gold.lightened(0.3)
+	sm.emission_energy_multiplier = 2.0
+	sm.albedo_color = Color(1, 1, 1, 0.9)
+	qm.material = sm
+	fx.draw_pass_1 = qm
+	root.add_child(fx)
 
 func _rebuild_landmark(id: String) -> void:
 	if _landmark_nodes.has(id):
