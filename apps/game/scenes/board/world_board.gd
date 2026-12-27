@@ -79,6 +79,7 @@ var _notes_root: Node3D = null
 var _notes: Array = []                      # floating note sprites {node, speed, phase}
 var _cam_focus := Vector3.ZERO              # eased follow point
 var _ground: MeshInstance3D = null
+var _board_audio: TourAudio = null          # procedural SFX playback (move/land)
 
 # HUD refs
 var _hud: CanvasLayer = null
@@ -102,6 +103,8 @@ func _ready() -> void:
 	build_board(_state)
 	_build_waveform()
 	_build_notes()
+	_board_audio = TourAudio.new()          # procedural SFX (no assets)
+	add_child(_board_audio)
 	_build_hud()
 	_refresh()
 	set_process(true)
@@ -279,10 +282,20 @@ func _animate_move(from_index: int, to_index: int) -> void:
 		var idx := (from_index + s) % count
 		var target: Vector3 = (_tile_nodes[idx] as Node3D).position + Vector3(0, TOKEN_LIFT, 0)
 		var mid := (_token.position + target) * 0.5 + Vector3(0, 0.8, 0)
+		# A slight buzz + blip on each hop (the last hop lands with a brighter cue).
+		_hop_feedback(s == steps)
 		var tw := create_tween()
 		tw.tween_property(_token, "position", mid, HOP_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_token, "position", target, HOP_SECONDS * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		await tw.finished
+
+# Light haptic + procedural blip as the token moves. `landing` uses the brighter
+# "land" cue. Vibration is a short pulse (no-op on desktop); both are best-effort.
+func _hop_feedback(landing: bool) -> void:
+	if _board_audio != null:
+		_board_audio.play("land" if landing else "move")
+	if Input.has_method("vibrate_handheld"):
+		Input.vibrate_handheld(28 if landing else 16)
 
 # ---------------------------------------------------------------------------
 # Environment
@@ -552,7 +565,7 @@ func _build_hud() -> void:
 
 	var top := VBoxContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 28; top.offset_top = 40; top.offset_right = -28
+	top.offset_left = 28; top.offset_top = SmSafeArea.top() + 8.0; top.offset_right = -28
 	top.add_theme_constant_override("separation", 6)
 	_name_label = _label("", 42, Color("#fff1cc"))
 	top.add_child(_name_label)
@@ -580,7 +593,8 @@ func _build_hud() -> void:
 
 	var bottom := VBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left = 20; bottom.offset_top = -340; bottom.offset_right = -20; bottom.offset_bottom = -32
+	bottom.offset_left = 20; bottom.offset_top = -340; bottom.offset_right = -20
+	bottom.offset_bottom = -SmSafeArea.bottom()
 	bottom.alignment = BoxContainer.ALIGNMENT_END
 	bottom.add_theme_constant_override("separation", 16)
 

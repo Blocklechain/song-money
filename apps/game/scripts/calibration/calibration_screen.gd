@@ -90,7 +90,7 @@ func _build_ui() -> void:
 	margin.anchor_bottom = 1.0
 	margin.add_theme_constant_override("margin_left", 48)
 	margin.add_theme_constant_override("margin_right", 48)
-	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_top", 64 + int(SmSafeArea.top()))
 	margin.add_theme_constant_override("margin_bottom", 48)
 	add_child(margin)
 

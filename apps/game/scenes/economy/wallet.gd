@@ -72,7 +72,7 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 56)
 	margin.add_theme_constant_override("margin_right", 56)
-	margin.add_theme_constant_override("margin_top", 80)
+	margin.add_theme_constant_override("margin_top", 80 + int(SmSafeArea.top()))
 	margin.add_theme_constant_override("margin_bottom", 80)
 	add_child(margin)
 
