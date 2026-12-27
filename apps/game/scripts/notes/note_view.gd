@@ -41,19 +41,62 @@ func is_active() -> bool:
 func _draw() -> void:
 	var half := Vector2(_width * 0.5, _height * 0.5)
 	var body := Rect2(-half, Vector2(_width, _height))
+	var radius := _height * 0.44   # near-pill rounding
 
-	# Soft outer glow: a couple of translucent, slightly larger rects. Cheap and
-	# renderer-agnostic (Phase 5 may replace with a shader).
-	draw_rect(Rect2(body.position - Vector2(10, 10), body.size + Vector2(20, 20)), Color(_color, 0.12), true)
-	draw_rect(Rect2(body.position - Vector2(5, 5), body.size + Vector2(10, 10)), Color(_color, 0.22), true)
+	# Layered soft glow — a few expanding rounded halos, additive-feeling, so a note
+	# reads as a glowing energy bar. Still renderer-agnostic (pure _draw).
+	for layer in [[16.0, 0.08], [10.0, 0.13], [5.0, 0.22]]:
+		var pad: float = layer[0]
+		var a: float = layer[1]
+		var grown := Rect2(body.position - Vector2(pad, pad), body.size + Vector2(pad * 2.0, pad * 2.0))
+		draw_colored_polygon(_round_rect_points(grown, radius + pad), Color(_color, a))
 
-	# Bright body.
-	draw_rect(body, _color, true)
-	# Glossy highlight band for a tactile, arcade feel (SPEC §2).
-	var gloss := Rect2(body.position + Vector2(0, _height * 0.14), Vector2(_width, _height * 0.30))
-	draw_rect(gloss, Color(1, 1, 1, 0.45), true)
+	# Body with a vertical gradient — lighter at the top, saturated at the bottom —
+	# drawn as a per-vertex-coloured rounded polygon.
+	var pts := _round_rect_points(body, radius)
+	var top_col := _color.lightened(0.45)
+	var bot_col := _color.darkened(0.12)
+	var cols := PackedColorArray()
+	var top_y := body.position.y
+	for p in pts:
+		cols.append(top_col.lerp(bot_col, clampf((p.y - top_y) / _height, 0.0, 1.0)))
+	draw_polygon(pts, cols)
+
+	# Glossy highlight band near the top for a tactile, arcade feel (SPEC §2).
+	var gloss := Rect2(body.position + Vector2(_width * 0.08, _height * 0.12),
+		Vector2(_width * 0.84, _height * 0.26))
+	draw_colored_polygon(_round_rect_points(gloss, gloss.size.y * 0.5), Color(1, 1, 1, 0.5))
+
+	# Bright leading edge along the bottom (the edge that meets the judgment line).
+	var edge_y := body.position.y + _height - 3.0
+	draw_line(Vector2(body.position.x + radius, edge_y),
+		Vector2(body.position.x + _width - radius, edge_y), _color.lightened(0.6), 3.0)
+
 	# Solid dark outline — the contrast guarantee against any background.
-	draw_rect(body, Color(0.02, 0.02, 0.06, 0.95), false, 3.0)
+	var outline := _round_rect_points(body, radius)
+	outline.append(outline[0])
+	draw_polyline(outline, Color(0.02, 0.02, 0.06, 0.95), 3.0, true)
+
+# A closed rounded-rectangle point ring (corner arcs tessellated) for _draw fills
+# and outlines. Radius is clamped so it never exceeds half the shorter side.
+func _round_rect_points(rect: Rect2, radius: float) -> PackedVector2Array:
+	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	var seg := 4
+	var corners := [
+		[Vector2(rect.position.x + rect.size.x - r, rect.position.y + r), -PI * 0.5, 0.0],
+		[Vector2(rect.position.x + rect.size.x - r, rect.position.y + rect.size.y - r), 0.0, PI * 0.5],
+		[Vector2(rect.position.x + r, rect.position.y + rect.size.y - r), PI * 0.5, PI],
+		[Vector2(rect.position.x + r, rect.position.y + r), PI, PI * 1.5],
+	]
+	for c in corners:
+		var centre: Vector2 = c[0]
+		var a0: float = c[1]
+		var a1: float = c[2]
+		for i in range(seg + 1):
+			var a := lerpf(a0, a1, float(i) / float(seg))
+			pts.append(centre + Vector2(cos(a), sin(a)) * r)
+	return pts
 
 # Plays a satisfying hit pop (SPEC §2 note-hit animation) then recycles.
 func play_judged(_judgment: int = 0) -> void:

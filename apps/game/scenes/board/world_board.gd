@@ -352,9 +352,16 @@ func _hop_feedback(landing: bool) -> void:
 func _build_environment() -> void:
 	var cam := Camera3D.new()
 	cam.name = "BoardCamera"
-	cam.fov = 60.0
+	cam.fov = 56.0   # slightly tighter lens = a more cinematic compression
 	cam.position = Vector3(0, CAM_HEIGHT, CAM_BACK)
 	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+	# Tilt-shift miniature look: keep the token/front crisp, soften the far rim.
+	var cam_attr := CameraAttributesPractical.new()
+	cam_attr.dof_blur_far_enabled = true
+	cam_attr.dof_blur_far_distance = 14.0
+	cam_attr.dof_blur_far_transition = 8.0
+	cam_attr.dof_blur_amount = 0.08
+	cam.attributes = cam_attr
 	add_child(cam)
 	_camera = cam
 
@@ -641,8 +648,14 @@ func _make_die() -> RigidBody3D:
 	mesh.mesh = box
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#fffdf5")
-	mat.roughness = 0.4
-	mat.metallic = 0.1
+	mat.roughness = 0.16
+	mat.metallic = 0.15
+	mat.metallic_specular = 0.75
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.8
+	mat.clearcoat_roughness = 0.1
+	mat.rim_enabled = true
+	mat.rim = 0.3
 	mesh.material_override = mat
 	body.add_child(mesh)
 	var col := CollisionShape3D.new()

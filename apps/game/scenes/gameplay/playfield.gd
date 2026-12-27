@@ -237,6 +237,14 @@ func _build_layout() -> void:
 		add_child(flash)
 		_lane_flash.append(flash)
 
+	# Soft glow behind the judgment line so it reads as a lit bar.
+	var judge_glow := ColorRect.new()
+	judge_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	judge_glow.color = Color(1, 1, 1, 0.12)
+	judge_glow.position = Vector2(LANE_MARGIN, JUDGE_Y - 22.0)
+	judge_glow.size = Vector2(LANE_AREA_W, 44.0)
+	add_child(judge_glow)
+
 	# The judgment line itself — a bright, unmistakable bar (SPEC §4 clear line).
 	_judge_line = ColorRect.new()
 	_judge_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -244,6 +252,15 @@ func _build_layout() -> void:
 	_judge_line.position = Vector2(LANE_MARGIN, JUDGE_Y - 4.0)
 	_judge_line.size = Vector2(LANE_AREA_W, 8.0)
 	add_child(_judge_line)
+
+	# Per-lane receptor rings at the judgment line — the targets the player aims
+	# notes into. A big arcade-feel + readability win for a rhythm game.
+	var receptors := ReceptorLayer.new()
+	receptors.radius = NOTE_H * 0.62
+	for i in LANE_COUNT:
+		receptors.lanes.append({"pos": Vector2(_lane_center_x(i), JUDGE_Y), "color": LANE_COLORS[i]})
+	add_child(receptors)
+	receptors.queue_redraw()
 
 	# Notes draw above everything else.
 	_notes_layer = Node2D.new()
@@ -286,3 +303,21 @@ func _load_fixture() -> void:
 		push_warning("Playfield: fixture chart invalid: %s" % result.error)
 		return
 	play(result.chart)
+
+# --- receptor rings ---------------------------------------------------------
+
+# A thin draw-only layer that paints a glowing target ring in each lane at the
+# judgment line. Node2D (not Control) so it never participates in input routing.
+class ReceptorLayer extends Node2D:
+	var lanes: Array = []        # [{pos: Vector2, color: Color}]
+	var radius: float = 28.0
+
+	func _draw() -> void:
+		for l in lanes:
+			var pos: Vector2 = l["pos"]
+			var col: Color = l["color"]
+			# Faint filled core, a bold lane-tinted ring, and a soft outer halo.
+			draw_circle(pos, radius, Color(col, 0.14))
+			draw_arc(pos, radius, 0.0, TAU, 48, col, 4.0, true)
+			draw_arc(pos, radius + 6.0, 0.0, TAU, 48, Color(col, 0.35), 2.0, true)
+			draw_arc(pos, radius * 0.58, 0.0, TAU, 32, Color(1, 1, 1, 0.5), 2.0, true)
