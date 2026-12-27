@@ -3,7 +3,9 @@
 # The base URL comes from (in priority order):
 #   1. an OS environment variable  SONGMONEY_API_BASE_URL   (CI / dev shells)
 #   2. a user-writable override file  user://api_config.json
-#   3. the LOCAL-DEV default below (http://localhost:8787 — docs/LOCAL_DEV.md)
+#   3. a bundled build-time config  res://api_config.build.json  (written by CI at
+#      export so a shipped release points at the live catalog — see ios-testflight.yml)
+#   4. the LOCAL-DEV default below (http://localhost:8787 — docs/LOCAL_DEV.md)
 #
 # `offline_mode` makes the client serve BUNDLED FIXTURES instead of hitting the
 # network — clearly labelled, intended for headless tests and offline dev only.
@@ -19,6 +21,10 @@ const DEFAULT_LOCAL_BASE_URL := "http://localhost:8787"
 const ENV_BASE_URL := "SONGMONEY_API_BASE_URL"
 const ENV_OFFLINE := "SONGMONEY_API_OFFLINE"
 const OVERRIDE_PATH := "user://api_config.json"
+# Bundled at export by CI (from the SONGMONEY_API_BASE_URL secret) so a release
+# build points at the live catalog. Beats the localhost default; env + the user
+# override still win over it.
+const BUILD_CONFIG_PATH := "res://api_config.build.json"
 
 # Where the bundled offline fixtures live (ship with the client).
 const FIXTURES_DIR := "res://scripts/net/fixtures"
@@ -51,6 +57,21 @@ static func load_default() -> ApiConfig:
 					cfg.offline_mode = bool(parsed["offline_mode"])
 				if parsed.has("timeout_seconds"):
 					cfg.timeout_seconds = float(parsed["timeout_seconds"])
+	# 3. bundled build-time config — only when neither env nor the user override set
+	#    a base_url (still the localhost default). How a shipped release reaches the
+	#    live catalog.
+	if env_url == "" and cfg.base_url == DEFAULT_LOCAL_BASE_URL and FileAccess.file_exists(BUILD_CONFIG_PATH):
+		var bf := FileAccess.open(BUILD_CONFIG_PATH, FileAccess.READ)
+		if bf != null:
+			var bparsed = JSON.parse_string(bf.get_as_text())
+			bf.close()
+			if bparsed is Dictionary:
+				if bparsed.has("base_url"):
+					cfg.base_url = str(bparsed["base_url"])
+				if bparsed.has("offline_mode"):
+					cfg.offline_mode = bool(bparsed["offline_mode"])
+				if bparsed.has("timeout_seconds"):
+					cfg.timeout_seconds = float(bparsed["timeout_seconds"])
 	cfg.base_url = cfg.base_url.rstrip("/")
 	return cfg
 

@@ -96,6 +96,25 @@ jobs:
             export_presets.cfg
           echo "Build number ${BUILD_NUMBER}; export_project_only=true; team ${ASC_TEAM_ID}."
 
+      - name: Point build at the live catalog (api_config.build.json)
+        env:
+          SONGMONEY_API_BASE_URL: ${{ secrets.SONGMONEY_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          # When the SONGMONEY_API_BASE_URL secret is set (the deployed catalog),
+          # bake it in so the shipped build streams the real catalog instead of the
+          # bundled offline fixtures. Unset → build stays on fixtures (today's
+          # behaviour). ApiConfig reads res://api_config.build.json below env + the
+          # user override. See apps/game/scripts/net/api_config.gd.
+          if [ -n "${SONGMONEY_API_BASE_URL:-}" ]; then
+            printf '{"base_url":"%s","offline_mode":false}\n' "${SONGMONEY_API_BASE_URL}" \
+              > apps/game/api_config.build.json
+            echo "Bundled catalog URL → ${SONGMONEY_API_BASE_URL}"
+          else
+            rm -f apps/game/api_config.build.json
+            echo "SONGMONEY_API_BASE_URL not set — build uses offline fixtures."
+          fi
+
       - name: Godot export → Xcode project
         run: |
           set -euo pipefail

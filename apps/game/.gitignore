@@ -13,3 +13,4 @@ export_presets.cfg.local
 
 # Imported-binary translations.
 *.translation
+api_config.build.json
