@@ -217,6 +217,18 @@ func _make_landmark(id: String, base_pos: Vector3) -> Node3D:
 	var level := _state.landmark_level(id)
 	var base_col := _palette_color("accent", Color("#ffd166"))
 	var top_col := _palette_color("secondary", Color("#4cc9f0"))
+
+	# A Hunyuan3D GLB building when licensed + present; it sits on the ground and
+	# grows (scales up) with level. Otherwise the procedural tapered tower below.
+	var hero := HunyuanAssets.instance("landmark_" + id)
+	if hero != null:
+		var h := 1.1 + 0.18 * float(level)
+		_fit_landmark(hero, h)
+		CharacterSkins._paint_hero(hero, base_col, top_col, 0.45 + 0.1 * float(level))
+		root.add_child(hero)
+		_crown_landmark(root, top_col, level, h + 0.1)
+		return root
+
 	var tiers := maxi(1, level + 1)   # stage 0 = a single platform; grows with level
 	var y := 0.3
 	for t in range(tiers):
@@ -268,6 +280,42 @@ func _make_landmark(id: String, base_pos: Vector3) -> Node3D:
 	lamp.position = Vector3(0, y + 0.1, 0)
 	root.add_child(lamp)
 	return root
+
+# Scale a GLB landmark to `h` units tall, centred in x/z, base sitting on y=0.
+func _fit_landmark(node: Node3D, h: float) -> void:
+	var box := CharacterSkins._combined_aabb(node)
+	if box.size.y <= 0.0001:
+		return
+	var s := h / box.size.y
+	node.scale = Vector3(s, s, s)
+	var cx := (box.position.x + box.size.x * 0.5) * s
+	var cz := (box.position.z + box.size.z * 0.5) * s
+	var min_y := box.position.y * s
+	node.position = Vector3(-cx, -min_y, -cz)
+
+# A glowing finial orb + omni light crowning a landmark at height `top_y`.
+func _crown_landmark(root: Node3D, top_col: Color, level: int, top_y: float) -> void:
+	var finial := MeshInstance3D.new()
+	var orb := SphereMesh.new()
+	orb.radius = 0.2
+	orb.height = 0.4
+	orb.radial_segments = 32
+	orb.rings = 16
+	finial.mesh = orb
+	finial.position = Vector3(0, top_y, 0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = top_col.lightened(0.2)
+	fmat.emission_enabled = true
+	fmat.emission = top_col.lightened(0.3)
+	fmat.emission_energy_multiplier = 1.6 + 0.25 * float(level)
+	finial.material_override = fmat
+	root.add_child(finial)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = top_col
+	lamp.light_energy = 0.8 + 0.2 * float(level)
+	lamp.omni_range = 4.0
+	lamp.position = Vector3(0, top_y, 0)
+	root.add_child(lamp)
 
 func _rebuild_landmark(id: String) -> void:
 	if _landmark_nodes.has(id):
