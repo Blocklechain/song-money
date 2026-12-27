@@ -171,15 +171,24 @@ func _make_tile(index: int, count: int, tile: BoardModel.TileDef) -> MeshInstanc
 	var mesh := BoxMesh.new()
 	mesh.size = TILE_SIZE
 	mi.mesh = mesh
-	mi.position = _tile_position(index, count)
+	var pos := _tile_position(index, count)
+	# Special tiles sit a touch higher so they read at a glance.
+	var special := tile.type in [BoardModel.T_EVENT, BoardModel.T_LANDMARK,
+		BoardModel.T_JACKPOT, BoardModel.T_DICE, BoardModel.T_TREASURE]
+	pos.y = 0.1 if special else 0.0
+	mi.position = pos
 	var col: Color = TILE_COLORS.get(tile.type, Color("#bdb2ff"))
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
-	mat.metallic = 0.1
-	mat.roughness = 0.55
+	mat.metallic = 0.3
+	mat.metallic_specular = 0.6
+	mat.roughness = 0.26
+	mat.rim_enabled = true
+	mat.rim = 0.45
+	mat.rim_tint = 0.3
 	mat.emission_enabled = true
 	mat.emission = col
-	mat.emission_energy_multiplier = 0.35
+	mat.emission_energy_multiplier = 0.85 if special else 0.35
 	mi.material_override = mat
 	var label := Label3D.new()
 	label.text = String(TILE_ICONS.get(tile.type, "?"))
@@ -310,36 +319,65 @@ func _build_environment() -> void:
 	add_child(cam)
 	_camera = cam
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.0
-	sun.light_color = Color("#fff1cc")
-	add_child(sun)
-
 	var bg := _palette_color("bg", Color("#173a2b"))
 	var accent := _palette_color("accent", Color("#ffd166"))
+	var secondary := _palette_color("secondary", Color("#4cc9f0"))
+
+	# Key light casts real shadows (the biggest single upgrade to depth/readability).
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color("#fff0cf")
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.shadow_blur = 1.3
+	add_child(sun)
+
+	# A cool rim/fill from the far side for dimensional separation (no shadow).
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-16, 142, 0)
+	fill.light_energy = 0.4
+	fill.light_color = secondary
+	add_child(fill)
+
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	# A bright, warm sky — a sunny meadow horizon, not a dark void.
-	sky_mat.sky_top_color = Color("#4cc9f0").darkened(0.1)
-	sky_mat.sky_horizon_color = Color("#ffe8b3")
-	sky_mat.ground_bottom_color = bg.darkened(0.2)
-	sky_mat.ground_horizon_color = bg.lightened(0.1)
+	# A rich genre-tinted gradient sky (never a flat void).
+	sky_mat.sky_top_color = secondary.darkened(0.35)
+	sky_mat.sky_horizon_color = accent.lightened(0.22)
+	sky_mat.ground_horizon_color = bg.lightened(0.08)
+	sky_mat.ground_bottom_color = bg.darkened(0.3)
+	sky_mat.sun_angle_max = 28.0
+	sky_mat.energy_multiplier = 1.1
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.95
+	# Cinematic grade: HDR bloom, ambient occlusion, soft depth fog, punchy tone.
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.15
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.25
+	env.glow_hdr_threshold = 0.9
+	env.ssao_enabled = true
+	env.ssao_radius = 2.2
+	env.ssao_intensity = 2.0
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+	env.fog_enabled = true
+	env.fog_light_color = accent.lightened(0.08)
+	env.fog_density = 0.010
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.06
+	env.adjustment_brightness = 1.02
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# A soft colourful ground plane so the board sits in a place, not a void.
+	# A glossy tinted ground so the board sits in a place, catching light + shadow.
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	var plane := PlaneMesh.new()
@@ -347,11 +385,31 @@ func _build_environment() -> void:
 	ground.mesh = plane
 	ground.position = Vector3(0, -0.6, 0)
 	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = bg.lightened(0.05)
-	gmat.roughness = 0.9
+	gmat.albedo_color = bg.lightened(0.04)
+	gmat.roughness = 0.55
+	gmat.metallic = 0.18
+	gmat.metallic_specular = 0.6
 	ground.material_override = gmat
 	add_child(ground)
 	_ground = ground
+
+	# A soft emissive glow disc under the board ties the ring to its ground.
+	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
+	var disc := CylinderMesh.new()
+	disc.top_radius = TILE_RADIUS + 3.2
+	disc.bottom_radius = TILE_RADIUS + 3.2
+	disc.height = 0.04
+	halo.mesh = disc
+	halo.position = Vector3(0, -0.55, 0)
+	var hmat := StandardMaterial3D.new()
+	hmat.albedo_color = Color(accent.r, accent.g, accent.b, 0.22)
+	hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hmat.emission_enabled = true
+	hmat.emission = accent
+	hmat.emission_energy_multiplier = 0.6
+	halo.material_override = hmat
+	add_child(halo)
 
 	# Physics floor the 3D dice land on (invisible static collider at the tile top).
 	var floor_body := StaticBody3D.new()

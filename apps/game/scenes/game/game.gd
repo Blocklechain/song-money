@@ -45,6 +45,7 @@ const C_MUTED := Color("8b8fb0")
 @export var autostart_difficulty: String = ""
 
 var _viz_host: VisualizerHost = null
+var _perf_fx: PerformanceFx = null
 var _playfield: Control
 var _lane_input: LaneInput
 var _countdown: Control
@@ -121,6 +122,13 @@ func _compose_scene() -> void:
 	# constraints + the default mode are in place the instant the scene composes —
 	# build() is used headlessly before nodes enter the tree (see game_scene_test).
 	_viz_host.ensure_ready()
+
+	# Performance feedback effect: a background that glows when the player is doing
+	# well and flashes red + staticky on a miss (visual only). Sits behind the lanes
+	# (z -5) above the music visualizer (z -10) — it reacts, never obscures.
+	_perf_fx = PerformanceFx.new()
+	_perf_fx.name = "PerformanceFx"
+	add_child(_perf_fx)
 
 	# Playfield renders the four lanes + notes; it self-arms on
 	# SignalBus.song_started (SPEC §4).
@@ -247,9 +255,15 @@ func _on_lane_pressed(lane: int, event_time_ms: float) -> void:
 
 func _on_note_judged(_lane: int, judgment: int, _delta_ms: float, _note_index: int) -> void:
 	ScoreKeeper.apply(judgment)
+	# Drive the "doing well" background glow on a clean hit (any non-miss judgment).
+	if _perf_fx != null and judgment != JudgmentWindows.Judgment.MISS:
+		_perf_fx.register_hit(ScoreKeeper.combo)
 
 func _on_note_missed(_lane: int, _note_index: int) -> void:
 	ScoreKeeper.apply(JudgmentWindows.Judgment.MISS)
+	# Red staticky glitch on a miss (visual only).
+	if _perf_fx != null:
+		_perf_fx.register_miss()
 
 func _process(_delta: float) -> void:
 	# Auto-miss expiry runs on the authoritative clock (SPEC §5), never frame
