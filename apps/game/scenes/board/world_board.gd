@@ -33,6 +33,34 @@ const TILE_ICONS := {
 	"event": "EVENT", "bonus": "BONUS", "shield": "SHIELD", "rest": "REST",
 }
 
+# Genre-driven board themes (the board reflects the genre of the songs that play
+# there — spec). Keyed by specific genre, falling back to a group, then default.
+const GENRE_THEMES := {
+	"electronic": {"bg": "#120a2e", "accent": "#00e5ff", "secondary": "#ff2d95", "wave": "#00e5ff", "pulse_hz": 2.0},
+	"synthwave":  {"bg": "#2a0d45", "accent": "#ff6ec7", "secondary": "#00e5ff", "wave": "#ff6ec7", "pulse_hz": 1.9},
+	"hiphop":     {"bg": "#241a12", "accent": "#ffb703", "secondary": "#fb8500", "wave": "#ffb703", "pulse_hz": 1.3},
+	"lofi":       {"bg": "#2b2440", "accent": "#c8b6ff", "secondary": "#ffd6e0", "wave": "#c8b6ff", "pulse_hz": 1.0},
+	"live":       {"bg": "#2a1410", "accent": "#ff7043", "secondary": "#ffd166", "wave": "#ff7043", "pulse_hz": 1.6},
+	"jazz":       {"bg": "#20160a", "accent": "#e6b35a", "secondary": "#8d6e3f", "wave": "#e6b35a", "pulse_hz": 1.2},
+	"world":      {"bg": "#102a24", "accent": "#2ec4b6", "secondary": "#ffbf69", "wave": "#2ec4b6", "pulse_hz": 1.4},
+	"cinematic":  {"bg": "#0e1830", "accent": "#8ecae6", "secondary": "#e0c3fc", "wave": "#8ecae6", "pulse_hz": 0.9},
+	"melodic":    {"bg": "#173a2b", "accent": "#ffd166", "secondary": "#4cc9f0", "wave": "#80ffd1", "pulse_hz": 1.5},
+	"_default":   {"bg": "#173a2b", "accent": "#ffd166", "secondary": "#4cc9f0", "wave": "#80ffd1", "pulse_hz": 1.5},
+}
+const GENRE_GROUP := {
+	"house": "electronic", "techno": "electronic", "trance": "electronic",
+	"dnb": "electronic", "dubstep": "electronic", "chiptune": "electronic",
+	"synthwave": "synthwave", "hiphop": "hiphop", "trap": "hiphop", "phonk": "hiphop",
+	"lofi": "lofi", "rock": "live", "metal": "live", "funk": "live", "disco": "live",
+	"jazz": "jazz", "classical": "cinematic", "cinematic": "cinematic",
+	"latin": "world", "afrobeat": "world", "melodic": "melodic",
+}
+
+# Follow camera — frames the whole board while easing toward the player token.
+const CAM_HEIGHT := 15.5
+const CAM_BACK := 17.0
+const CAM_SWAY := 0.22
+
 var _state: BoardState = null
 var _board: BoardModel.Board = null
 var _tile_nodes: Array = []                 # MeshInstance3D per tile index
@@ -41,6 +69,16 @@ var _token: Node3D = null
 var _camera: Camera3D = null
 var _busy := false
 var _pending_reward_msg := ""
+
+# Theme + motion
+var _theme: Dictionary = {}
+var _time := 0.0
+var _wave_mesh: ImmediateMesh = null
+var _wave_node: MeshInstance3D = null
+var _notes_root: Node3D = null
+var _notes: Array = []                      # floating note sprites {node, speed, phase}
+var _cam_focus := Vector3.ZERO              # eased follow point
+var _ground: MeshInstance3D = null
 
 # HUD refs
 var _hud: CanvasLayer = null
@@ -57,14 +95,36 @@ var _upgrade_btn: Button = null
 func _ready() -> void:
 	_state = BoardStore.load_or_new()
 	_board = _state.board
+	_theme = _resolve_theme(_board.genre)
+	CharacterSkins.refresh(_state)          # auto-unlock earned skins
 	_resolve_returning_gig()
 	_build_environment()
 	build_board(_state)
+	_build_waveform()
+	_build_notes()
 	_build_hud()
 	_refresh()
+	set_process(true)
 	if _pending_reward_msg != "":
 		_set_status(_pending_reward_msg)
 		_pending_reward_msg = ""
+
+func _resolve_theme(genre: String) -> Dictionary:
+	if GENRE_THEMES.has(genre):
+		return GENRE_THEMES[genre]
+	var grp := String(GENRE_GROUP.get(genre, ""))
+	if GENRE_THEMES.has(grp):
+		return GENRE_THEMES[grp]
+	return GENRE_THEMES["_default"]
+
+# Per-frame motion: easing follow-camera, traveling tile wave, waveform ring,
+# floating notes, token hover. Only runs in-tree (headless build test never does).
+func _process(delta: float) -> void:
+	_time += delta
+	_animate_camera(delta)
+	_animate_tiles(_time)
+	_update_waveform(_time)
+	_animate_notes(delta)
 
 # ---------------------------------------------------------------------------
 # 3D construction (tree/network-free; safe for a headless smoke test)
@@ -74,6 +134,8 @@ func _ready() -> void:
 func build_board(state: BoardState) -> void:
 	_state = state
 	_board = state.board
+	if _theme.is_empty():
+		_theme = _resolve_theme(_board.genre)
 	_clear(_tile_nodes)
 	for id in _landmark_nodes.keys():
 		_drop(_landmark_nodes[id])
@@ -186,33 +248,15 @@ func _build_path_ring(count: int) -> void:
 	add_child(ring)
 
 func _ensure_token() -> void:
-	_token = Node3D.new()
-	_token.name = "PlayerToken"
-	var mi := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 0.8
-	mi.mesh = mesh
-	var col := _palette_color("secondary", Color("#4cc9f0"))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#ffffff")
-	mat.metallic = 0.6
-	mat.roughness = 0.15
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.6
-	mi.material_override = mat
-	_token.add_child(mi)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = col
-	lamp.light_energy = 1.8
-	lamp.omni_range = 4.5
-	_token.add_child(lamp)
+	# Build the player character from the selected (unlocked) skin. Hover is
+	# animated in _process so it composes with tile-to-tile movement tweens.
+	_token = CharacterSkins.build_token(_state.selected_skin)
 	add_child(_token)
-	if is_inside_tree():
-		var tw := create_tween().set_loops()
-		tw.tween_property(mi, "position", Vector3(0, 0.16, 0), 1.0).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(mi, "position", Vector3.ZERO, 1.0).set_trans(Tween.TRANS_SINE)
+
+func rebuild_token() -> void:
+	_drop(_token)
+	_ensure_token()
+	_place_token(_state.position, false)
 
 func _place_token(index: int, _animate: bool) -> void:
 	if _token == null or _tile_nodes.is_empty():
@@ -246,9 +290,9 @@ func _animate_move(from_index: int, to_index: int) -> void:
 func _build_environment() -> void:
 	var cam := Camera3D.new()
 	cam.name = "BoardCamera"
-	cam.position = Vector3(0, 11, 12)
-	cam.rotation_degrees = Vector3(-42, 0, 0)
-	cam.fov = 52.0
+	cam.fov = 60.0
+	cam.position = Vector3(0, CAM_HEIGHT, CAM_BACK)
+	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
 	add_child(cam)
 	_camera = cam
 
@@ -293,11 +337,208 @@ func _build_environment() -> void:
 	gmat.roughness = 0.9
 	ground.material_override = gmat
 	add_child(ground)
+	_ground = ground
+
+	# Physics floor the 3D dice land on (invisible static collider at the tile top).
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "DiceFloor"
+	floor_body.position = Vector3(0, -0.5, 0)
+	var floor_col := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(40, 1.0, 40)
+	floor_col.shape = floor_box
+	floor_body.add_child(floor_col)
+	add_child(floor_body)
 
 func _palette_color(key: String, fallback: Color) -> Color:
+	# Genre theme drives the look; the board's own palette is a fallback.
+	if not _theme.is_empty() and _theme.has(key):
+		return Color(String(_theme[key]))
 	if _board != null and _board.palette.has(key):
 		return Color(String(_board.palette[key]))
 	return fallback
+
+# ---------------------------------------------------------------------------
+# Motion — follow camera, traveling tile wave, waveform ring, floating notes
+# ---------------------------------------------------------------------------
+func _animate_camera(delta: float) -> void:
+	if _camera == null:
+		return
+	var token_xz := Vector3.ZERO
+	if _token != null:
+		token_xz = Vector3(_token.position.x, 0.0, _token.position.z)
+	# Ease the focus toward the token but keep it near the board centre so the
+	# whole board stays framed (follow + overview).
+	_cam_focus = _cam_focus.lerp(token_xz * 0.5, clampf(delta * 1.8, 0.0, 1.0))
+	var swayx := sin(_time * 0.2) * 2.2
+	var desired := Vector3(swayx + _cam_focus.x * 0.6, CAM_HEIGHT, CAM_BACK + _cam_focus.z * 0.4)
+	_camera.position = _camera.position.lerp(desired, clampf(delta * 2.0, 0.0, 1.0))
+	_camera.look_at(Vector3(_cam_focus.x * 0.6, 0.6, _cam_focus.z * 0.4), Vector3.UP)
+
+func _animate_tiles(t: float) -> void:
+	# A gentle vertical wave traveling around the ring + a genre-tempo pulse.
+	var hz: float = float(_theme.get("pulse_hz", 1.5))
+	var count := _tile_nodes.size()
+	for i in range(count):
+		var tile: Node3D = _tile_nodes[i]
+		if tile == null:
+			continue
+		var phase := (float(i) / maxf(1.0, float(count))) * TAU
+		tile.position.y = sin(t * 2.2 + phase * 3.0) * 0.07
+	# Token hover (composes with movement tweens — only the mesh child bobs).
+	if _token != null:
+		var mesh := _token.get_node_or_null("SkinMesh")
+		if mesh != null:
+			(mesh as Node3D).position.y = sin(t * 2.0) * 0.14 + 0.14
+
+func _build_waveform() -> void:
+	_wave_mesh = ImmediateMesh.new()
+	var mi := MeshInstance3D.new()
+	mi.name = "WaveformRing"
+	mi.mesh = _wave_mesh
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.emission_enabled = true
+	mat.emission_energy_multiplier = 1.2
+	mi.material_override = mat
+	add_child(mi)
+	_wave_node = mi
+
+func _update_waveform(t: float) -> void:
+	if _wave_mesh == null:
+		return
+	var col := _palette_color("wave", Color("#80ffd1"))
+	var n := 96
+	var r := TILE_RADIUS + 2.4
+	_wave_mesh.clear_surfaces()
+	_wave_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for i in range(n + 1):
+		var a := (float(i) / float(n)) * TAU
+		var h := 0.42 * sin(a * 6.0 + t * 3.0) + 0.22 * sin(a * 11.0 - t * 2.0)
+		_wave_mesh.surface_set_color(col)
+		_wave_mesh.surface_add_vertex(Vector3(cos(a) * r, 0.25 + h, sin(a) * r))
+	_wave_mesh.surface_end()
+
+func _build_notes() -> void:
+	_notes_root = Node3D.new()
+	_notes_root.name = "FloatingNotes"
+	add_child(_notes_root)
+	var glyphs := ["♪", "♫", "♩", "♬"]
+	var col := _palette_color("accent", Color("#ffd166"))
+	for i in range(14):
+		var lbl := Label3D.new()
+		lbl.text = glyphs[i % glyphs.size()]
+		lbl.font_size = 64
+		lbl.pixel_size = 0.01
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.modulate = col.lightened(0.2)
+		lbl.outline_size = 4
+		var ang := randf() * TAU
+		var rad := randf_range(1.0, TILE_RADIUS + 3.0)
+		lbl.position = Vector3(cos(ang) * rad, randf_range(0.5, 4.0), sin(ang) * rad)
+		_notes_root.add_child(lbl)
+		_notes.append({"node": lbl, "speed": randf_range(0.4, 1.1), "sway": randf_range(0.5, 1.5), "phase": randf() * TAU})
+
+func _animate_notes(delta: float) -> void:
+	for n in _notes:
+		var lbl: Label3D = n["node"]
+		if lbl == null:
+			continue
+		lbl.position.y += float(n["speed"]) * delta
+		lbl.position.x += sin(_time * float(n["sway"]) + float(n["phase"])) * delta * 0.4
+		if lbl.position.y > 6.5:
+			lbl.position.y = 0.3
+			var ang := randf() * TAU
+			var rad := randf_range(1.0, TILE_RADIUS + 3.0)
+			lbl.position.x = cos(ang) * rad
+			lbl.position.z = sin(ang) * rad
+
+# ---------------------------------------------------------------------------
+# 3D physics dice — real dice tumble + settle; the top faces drive movement
+# ---------------------------------------------------------------------------
+func _die_faces() -> Array:
+	# local face direction -> pip value (opposite faces sum to 7)
+	return [
+		{"dir": Vector3(0, 1, 0), "v": 1, "rot": Vector3(-90, 0, 0)},
+		{"dir": Vector3(0, -1, 0), "v": 6, "rot": Vector3(90, 0, 0)},
+		{"dir": Vector3(1, 0, 0), "v": 2, "rot": Vector3(0, 90, 0)},
+		{"dir": Vector3(-1, 0, 0), "v": 5, "rot": Vector3(0, -90, 0)},
+		{"dir": Vector3(0, 0, 1), "v": 3, "rot": Vector3(0, 0, 0)},
+		{"dir": Vector3(0, 0, -1), "v": 4, "rot": Vector3(0, 180, 0)},
+	]
+
+func _make_die() -> RigidBody3D:
+	var body := RigidBody3D.new()
+	body.mass = 1.0
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.55, 0.55, 0.55)
+	mesh.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#fffdf5")
+	mat.roughness = 0.4
+	mat.metallic = 0.1
+	mesh.material_override = mat
+	body.add_child(mesh)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.55, 0.55, 0.55)
+	col.shape = shape
+	body.add_child(col)
+	var accent := _palette_color("accent", Color("#ec4899"))
+	for face in _die_faces():
+		var lbl := Label3D.new()
+		lbl.text = str(face["v"])
+		lbl.font_size = 96
+		lbl.pixel_size = 0.0028
+		lbl.modulate = accent.darkened(0.2)
+		lbl.position = (face["dir"] as Vector3) * 0.281
+		lbl.rotation_degrees = face["rot"]
+		mesh.add_child(lbl)
+	return body
+
+func _die_top_value(body: RigidBody3D) -> int:
+	var basis := body.global_transform.basis
+	var best_y := -INF
+	var val := 1
+	for face in _die_faces():
+		var world_dir: Vector3 = basis * (face["dir"] as Vector3)
+		if world_dir.y > best_y:
+			best_y = world_dir.y
+			val = int(face["v"])
+	return val
+
+# Roll real dice. In-tree: spawn RigidBody dice, tumble, settle, read top faces.
+# Headless: fall back to the deterministic roller so logic stays testable.
+func _roll_dice_3d(count: int = 2) -> Array:
+	if not is_inside_tree():
+		var r := DiceRoller.roll(_board.generation_seed, _state.roll_nonce)
+		return [int(r.d1), int(r.d2)]
+	var dice: Array = []
+	for i in range(count):
+		var d := _make_die()
+		d.position = Vector3(-0.8 + i * 1.6, 6.5, 0.0)
+		add_child(d)
+		d.linear_velocity = Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-1.5, 1.5))
+		d.angular_velocity = Vector3(randf_range(-14, 14), randf_range(-14, 14), randf_range(-14, 14))
+		dice.append(d)
+	await get_tree().create_timer(1.7).timeout   # tumble + settle under gravity
+	var vals: Array = []
+	for d in dice:
+		vals.append(_die_top_value(d))
+	await get_tree().create_timer(0.7).timeout   # linger so the player reads them
+	for d in dice:
+		_drop(d)
+	return vals
+
+# Auto-unlock any skins earned by the latest progress and announce new ones.
+func _refresh_unlocks() -> void:
+	var gained := CharacterSkins.refresh(_state)
+	if not gained.is_empty():
+		BoardStore.save(_state)
+		var names := gained.map(func(id): return CharacterSkins.by_id(id).name)
+		_set_status("New character unlocked: %s!" % ", ".join(names))
 
 # ---------------------------------------------------------------------------
 # HUD
@@ -331,17 +572,17 @@ func _build_hud() -> void:
 	top.add_child(res)
 	root.add_child(top)
 
-	_status_label = _label("", 28, Color("#ffffff"))
+	_status_label = _label("", 32, Color("#ffffff"))
 	_status_label.set_anchors_preset(Control.PRESET_CENTER)
-	_status_label.offset_top = -260
+	_status_label.offset_top = -360
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_status_label)
 
 	var bottom := VBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left = 24; bottom.offset_top = -250; bottom.offset_right = -24; bottom.offset_bottom = -28
+	bottom.offset_left = 20; bottom.offset_top = -340; bottom.offset_right = -20; bottom.offset_bottom = -32
 	bottom.alignment = BoxContainer.ALIGNMENT_END
-	bottom.add_theme_constant_override("separation", 14)
+	bottom.add_theme_constant_override("separation", 16)
 
 	_upgrade_btn = _action_button("Upgrade", Color("#90be6d"))
 	_upgrade_btn.visible = false
@@ -353,21 +594,23 @@ func _build_hud() -> void:
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 18)
-	_play_btn = _action_button("♪  Play Music", Color("#b5179e"), Vector2(280, 96))
+	actions.add_theme_constant_override("separation", 22)
+	_play_btn = _action_button("♪  Play Music", Color("#b5179e"), Vector2(360, 132))
 	_play_btn.pressed.connect(_on_play_music)
 	actions.add_child(_play_btn)
-	_roll_btn = _action_button("🎲  Roll", Color("#4cc9f0"), Vector2(240, 96))
+	_roll_btn = _action_button("🎲  Roll", Color("#4cc9f0"), Vector2(320, 132))
 	_roll_btn.pressed.connect(_on_roll)
 	actions.add_child(_roll_btn)
 	bottom.add_child(actions)
 
 	var nav := HBoxContainer.new()
 	nav.alignment = BoxContainer.ALIGNMENT_CENTER
-	nav.add_theme_constant_override("separation", 10)
+	nav.add_theme_constant_override("separation", 12)
 	nav.add_child(_nav_button("Library", GameFlow.State.SONG_SELECT))
-	nav.add_child(_nav_button("Discover", GameFlow.State.DISCOVER))
 	nav.add_child(_nav_button("Rankings", GameFlow.State.LEADERBOARD))
+	var char_btn := _nav_button_styled("Character")
+	char_btn.pressed.connect(_cycle_character)
+	nav.add_child(char_btn)
 	nav.add_child(_nav_button("Tour", GameFlow.State.TOUR))
 	nav.add_child(_nav_button("Settings", GameFlow.State.SETTINGS))
 	bottom.add_child(nav)
@@ -378,7 +621,7 @@ func _build_hud() -> void:
 func _refresh() -> void:
 	if _name_label == null:
 		return
-	_name_label.text = "%s  ·  World %d" % [_board.name, _board.board_id]
+	_name_label.text = "%s  ·  World %d  ·  %s" % [_board.name, _board.board_id, _board.genre.capitalize()]
 	var frac := _state.completion_fraction()
 	_completion_bar.value = frac
 	_completion_label.text = "Board %d%% built" % int(round(frac * 100.0))
@@ -419,13 +662,21 @@ func _on_roll() -> void:
 		return
 	_busy = true
 	_update_buttons()
-	var plan := _state.roll(1)
-	BoardStore.save(_state)
-	if plan.is_empty():
+	# Spend the dice charge up front (authoritative economy), then roll REAL 3D
+	# physics dice; their top faces decide how far the token moves.
+	if not _state.spend_roll(1):
 		_busy = false
 		_refresh()
 		return
-	_set_status("🎲 %d + %d = %d%s" % [plan.d1, plan.d2, plan.sum, ("  ·  DOUBLES!" if plan.doubles else "")])
+	BoardStore.save(_state)
+	_set_status("Rolling…")
+	var vals := await _roll_dice_3d(2)
+	var d1: int = int(vals[0])
+	var d2: int = int(vals[1])
+	var steps := d1 + d2
+	_set_status("🎲 %d + %d = %d%s" % [d1, d2, steps, ("  ·  DOUBLES!" if d1 == d2 else "")])
+	var plan := _state.apply_steps(steps)
+	BoardStore.save(_state)
 	await _animate_move(int(plan.from), int(plan.to))
 	var reward := _state.grant_landing(1)
 	BoardStore.save(_state)
@@ -436,6 +687,7 @@ func _on_roll() -> void:
 	if reward.dice > 0:
 		msg += "  ·  +%d 🎲" % reward.dice
 	_set_status(msg)
+	_refresh_unlocks()
 	_busy = false
 	_refresh()
 
@@ -466,6 +718,7 @@ func _on_upgrade() -> void:
 	_set_status("%s upgraded to stage %d!" % [def.name, res.level])
 	if _state.is_complete():
 		_celebrate_completion()
+	_refresh_unlocks()
 	_refresh()
 
 # Award dice when returning from a board gig; set final_challenge_done if it was
@@ -484,11 +737,13 @@ func _resolve_returning_gig() -> void:
 		_state.final_challenge_done = true
 		if _state.is_complete():
 			_pending_reward_msg = "FINAL CHALLENGE CLEARED — board complete!"
+	CharacterSkins.refresh(_state)   # a completed board may unlock a character
 	BoardStore.save(_state)
 	GameFlow.clear_tour_gig()
 
 func _celebrate_completion() -> void:
 	_state.mark_complete()
+	CharacterSkins.refresh(_state)
 	BoardStore.save(_state)
 	_set_status("🎉 %s COMPLETE! A new world awaits soon." % _board.name)
 
@@ -515,11 +770,11 @@ func _label(text: String, size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_color", color)
 	return l
 
-func _action_button(text: String, color: Color, size := Vector2(200, 72)) -> Button:
+func _action_button(text: String, color: Color, size := Vector2(240, 100)) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = size
-	b.add_theme_font_size_override("font_size", 30)
+	b.add_theme_font_size_override("font_size", 38)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(color.r, color.g, color.b, 0.9)
 	sb.set_corner_radius_all(20)
@@ -537,14 +792,36 @@ func _action_button(text: String, color: Color, size := Vector2(200, 72)) -> But
 	return b
 
 func _nav_button(text: String, state: int) -> Button:
+	var b := _nav_button_styled(text)
+	b.pressed.connect(func(): _go(state))
+	return b
+
+func _nav_button_styled(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(150, 54)
-	b.add_theme_font_size_override("font_size", 23)
-	b.pressed.connect(func(): _go(state))
+	b.custom_minimum_size = Vector2(176, 80)
+	b.add_theme_font_size_override("font_size", 28)
 	return b
 
 func _go(state: int) -> void:
 	if state == GameFlow.State.LEADERBOARD:
 		GameFlow.pending_leaderboard_scope = "global"
 	GameFlow.to_state(state)
+
+# Cycle the player character to the next UNLOCKED skin; otherwise hint at the next
+# one to earn. Changing the skin rebuilds the token in place.
+func _cycle_character() -> void:
+	if _busy:
+		return
+	var next_id := CharacterSkins.next_unlocked(_state.selected_skin, _state)
+	if next_id != _state.selected_skin:
+		_state.select_skin(next_id)
+		BoardStore.save(_state)
+		rebuild_token()
+		_set_status("Character: %s" % CharacterSkins.by_id(next_id).name)
+		return
+	for s in CharacterSkins.CATALOG:
+		if not _state.is_skin_unlocked(s.id):
+			_set_status("Next character ‘%s’ — %s" % [s.name, s.unlock])
+			return
+	_set_status("All characters unlocked!")

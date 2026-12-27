@@ -1,0 +1,30 @@
+# Genre taxonomy for the Song.money Originals catalog (spec Phase 2).
+# 20 genres x 500 accepted tracks = 10,000. Each genre has >=10 distinct styles
+# and a genre-appropriate BPM range + typical keys. Prompts are built from these
+# plus the randomized attributes in generation.yaml — structured templates, not
+# just a changing seed. No genre instructs the model to imitate a named artist.
+genres:
+  # ---- Electronic ----
+  house:       { group: electronic, target: 500, bpm: [118, 128], subgenres: [deep house, tech house, progressive house, acid house, future house, soulful house, tropical house, melodic house, garage house, afro house] }
+  techno:      { group: electronic, target: 500, bpm: [125, 140], subgenres: [detroit techno, minimal techno, dub techno, acid techno, industrial techno, melodic techno, hard techno, ambient techno, peak-time techno, hypnotic techno] }
+  trance:      { group: electronic, target: 500, bpm: [132, 142], subgenres: [uplifting trance, progressive trance, psytrance, vocal trance, tech trance, goa trance, hard trance, dream trance, balearic trance, orchestral trance] }
+  dnb:         { group: electronic, target: 500, bpm: [160, 176], subgenres: [liquid dnb, neurofunk, jump up, jungle, techstep, drumfunk, minimal dnb, dancefloor dnb, atmospheric dnb, halftime] }
+  dubstep:     { group: electronic, target: 500, bpm: [138, 150], subgenres: [melodic dubstep, riddim, brostep, deep dubstep, future bass, chillstep, tearout, drumstep, glitch dubstep, orchestral dubstep] }
+  synthwave:   { group: electronic, target: 500, bpm: [ 95, 118], subgenres: [outrun, darksynth, retrowave, dreamwave, spacesynth, cyberpunk synth, chillwave, vaporwave, synth funk, horrorsynth] }
+  chiptune:    { group: electronic, target: 500, bpm: [120, 160], subgenres: [8-bit, famicom, gameboy, bitpop, chip house, chip metal, chip jazz, demoscene, hybrid chip, lo-bit] }
+  # ---- Hip-hop ----
+  hiphop:      { group: hiphop, target: 500, bpm: [ 82,  98], subgenres: [boom bap, east coast, west coast, g-funk, conscious, jazz rap, soul rap, instrumental hip-hop, cloud rap, drumless] }
+  trap:        { group: hiphop, target: 500, bpm: [130, 150], subgenres: [hard trap, melodic trap, drill, plugg, rage, trap soul, latin trap, festival trap, dark trap, ambient trap] }
+  phonk:       { group: hiphop, target: 500, bpm: [130, 160], subgenres: [drift phonk, memphis phonk, house phonk, aggressive phonk, chill phonk, brazilian phonk, gym phonk, atmospheric phonk, cowbell phonk, lo-fi phonk] }
+  lofi:        { group: hiphop, target: 500, bpm: [ 70,  90], subgenres: [lo-fi hip-hop, jazzhop, chillhop, study beats, rainy lo-fi, lo-fi soul, boom bap lo-fi, ambient lo-fi, bedroom beats, nostalgic lo-fi] }
+  # ---- Live instrumentation ----
+  rock:        { group: live, target: 500, bpm: [100, 150], subgenres: [classic rock, indie rock, hard rock, garage rock, post-rock, surf rock, math rock, alt rock, stoner rock, prog rock] }
+  metal:       { group: live, target: 500, bpm: [120, 200], subgenres: [heavy metal, thrash, death metal, djent, power metal, doom, melodic metal, groove metal, metalcore, instrumental shred] }
+  jazz:        { group: live, target: 500, bpm: [ 90, 180], subgenres: [bebop, swing, cool jazz, modal jazz, fusion, latin jazz, gypsy jazz, hard bop, nu jazz, big band] }
+  funk:        { group: live, target: 500, bpm: [ 98, 118], subgenres: [classic funk, p-funk, jazz funk, funk rock, boogie, electro funk, disco funk, new orleans funk, instrumental funk, future funk] }
+  disco:       { group: live, target: 500, bpm: [112, 128], subgenres: [classic disco, nu disco, italo disco, french touch, euro disco, disco house, space disco, boogie disco, funk disco, orchestral disco] }
+  # ---- World & cinematic ----
+  classical:   { group: world, target: 500, bpm: [ 60, 140], subgenres: [baroque, romantic, classical era, minimalist, string quartet, solo piano, chamber, neoclassical, impressionist, modern classical] }
+  cinematic:   { group: world, target: 500, bpm: [ 70, 140], subgenres: [epic orchestral, trailer, ambient score, hybrid orchestral, action score, emotional score, suspense, fantasy score, sci-fi score, adventure score] }
+  latin:       { group: world, target: 500, bpm: [ 90, 130], subgenres: [salsa, bossa nova, reggaeton, cumbia, samba, bachata, latin pop, merengue, tango, latin jazz] }
+  afrobeat:    { group: world, target: 500, bpm: [100, 128], subgenres: [classic afrobeat, afrobeats, afro house, highlife, afro fusion, amapiano, afro pop, afro funk, soukous, afro percussion] }

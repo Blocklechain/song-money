@@ -1,0 +1,52 @@
+# Generation defaults (spec Phase 1/2). Durations + randomization pools. These
+# are overridable via env (see .env.example): DURATION_MIN_S / DURATION_MAX_S etc.
+duration:
+  # Every track is exactly 60 seconds (user decision 2026-12-27).
+  min_s: 60
+  max_s: 60
+
+# Every track is INSTRUMENTAL — no vocals, spoken word or lyrics. This line is
+# appended to every prompt and enforced in QC-by-design (the backend is never
+# asked for vocals).
+instrumental_only: true
+
+# Structured prompt attribute pools — randomized per track so diversity comes from
+# musical structure, not just the seed (spec Phase 2).
+pools:
+  tonality: [major, minor]
+  mood: [energetic, dark, uplifting, melancholic, playful, aggressive, dreamy, tense, triumphant, hypnotic, warm, cold]
+  energy: [low, medium, high, building, explosive]
+  drum_pattern: [four-on-the-floor, breakbeat, boom-bap, half-time, syncopated, driving, shuffle, tribal, trap hi-hats, broken beat]
+  bass: [deep sub bass, punchy bass, rolling bassline, 808 bass, acid bass, walking bass, plucked bass, reese bass, warm analog bass, muted bass]
+  melody: [catchy lead hook, arpeggiated motif, call-and-response, pad chords, staccato stabs, soaring lead, minimal motif, counter-melody, plucked sequence, bell melody]
+  arrangement: [intro-build-drop-outro, verse-chorus feel, continuous groove, two-part contrast, layered build, loop-and-evolve, AB structure, climax-and-release]
+  texture: [clean and tight, warm analog, lush reverb, gritty and raw, polished and wide, vintage tape, crisp digital, saturated, airy, dense]
+  key: [C, C#, D, D#, E, F, F#, G, G#, A, A#, B]
+
+# Quality-of-prompt rules (hard constraints, always included):
+rules:
+  - "instrumental only; no vocals, spoken word, or lyrics"
+  - "strong, clear percussion with a steady, consistent tempo"
+  - "a distinct, recognizable melodic hook"
+  - "clean beginning and ending, minimal silence"
+  - "interesting transitions and energy changes; avoid excessive repetition"
+  - "original composition; do not imitate any named artist or existing song"
+
+# Model backend selection. 'fallback' is the deterministic procedural synth that
+# makes the WHOLE pipeline runnable + testable with no heavy model. Set to
+# 'acestep' (and install the [acestep] extra) to use the real model.
+backend: fallback
+
+# ACE-Step backend knobs (used only when backend == acestep). The factory talks to
+# the ACE-Step LOCAL REST SERVER (the macOS MLX launcher), not the model in-process.
+# Verified facts: default model acestep-v15-turbo (2B DiT) needs only ~4-6GB VRAM +
+# ~10GB disk (fits a 16GB M2); weights MIT (Qwen3 encoder Apache-2.0); commercial
+# use allowed w/ originality + AI-disclosure + no named-artist imitation. Start the
+# server first:  ACESTEP_CHECKPOINTS_DIR=<extremepro> ./start_api_server_macos.sh
+acestep:
+  base_url: "http://127.0.0.1:8001"
+  checkpoint: "acestep-v15-turbo"   # 2B DiT — the 16GB-friendly default (NOT the XL)
+  thinking: true                     # use the 5Hz LM for better musical quality
+  api_key: ""                        # set if the server enables auth
+  timeout_s: 900
+  poll_s: 3.0

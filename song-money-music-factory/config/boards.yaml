@@ -1,0 +1,26 @@
+# Board assignment configuration (spec Phase 11).
+# 1,000 boards x exactly 10 unique tracks = 10,000 tracks, one track per board by
+# default (no reuse). Deterministic given `seed`. Difficulty is driven by chart
+# COMPLEXITY (note density/spacing), not BPM alone.
+board_count: 1000
+tracks_per_board: 10
+seed: 20261227
+
+# Progressive difficulty bands across the 1,000 boards. Each band gives the target
+# complexity window (0..1, normalized chart-complexity score) tracks are drawn from,
+# so early boards are accessible and late boards are challenging. Bands are
+# inclusive of `from`, exclusive of `to` (last band includes board 1000).
+bands:
+  - { from: 1,    to: 101,  label: "Beginner-friendly",   complexity: [0.00, 0.22] }
+  - { from: 101,  to: 251,  label: "Easy to Normal",      complexity: [0.18, 0.42] }
+  - { from: 251,  to: 501,  label: "Normal to Hard",      complexity: [0.38, 0.62] }
+  - { from: 501,  to: 751,  label: "Hard to Expert",      complexity: [0.58, 0.80] }
+  - { from: 751,  to: 901,  label: "Expert",              complexity: [0.76, 0.92] }
+  - { from: 901,  to: 1001, label: "Expert to Master",    complexity: [0.88, 1.00] }
+
+# Balance constraints enforced by the assigner.
+balance:
+  genre_variety_min: 5      # each board must draw from >= this many distinct genres
+  no_duplicate_track_in_board: true
+  no_track_reused_across_boards: true   # default: a track belongs to exactly one board
+  preserve_artist_uploads: true         # never touch artist/campaign/user tracks

@@ -21,6 +21,9 @@ var landmark_levels: Dictionary = {}     # landmark_id → level (0..max_level)
 var final_challenge_done: bool = false
 var completed_board_ids: Array = []
 var roll_nonce: int = 0                   # bumped per roll (dedupe / determinism)
+# Player character (token) cosmetics — changeable via unlocks (§ player identity).
+var selected_skin: String = "orb"
+var unlocked_skins: Array = ["orb"]
 
 func _init(b: BoardModel.Board = null) -> void:
 	if b != null:
@@ -64,6 +67,39 @@ func roll(multiplier: int = 1) -> Dictionary:
 		"d1": int(r.d1), "d2": int(r.d2), "sum": int(r.sum),
 		"doubles": bool(r.doubles), "charges": charges, "multiplier": multiplier,
 	}
+
+# Split roll for the 3D-dice UI: spend the dice charges + bump the nonce here
+# (authoritative economy), then let real physics dice decide the pips and feed the
+# sum to apply_steps(). Keeps the charge spend exact while the dice are "real".
+func spend_roll(multiplier: int = 1) -> bool:
+	if not can_roll(multiplier):
+		return false
+	roll_nonce += 1
+	dice -= DiceRoller.charges_for(multiplier)
+	return true
+
+# Advance the token `steps` tiles (looping). Returns the movement plan; the landing
+# reward is applied separately via grant_landing().
+func apply_steps(steps: int) -> Dictionary:
+	var from := position
+	position = (from + maxi(0, steps)) % board.tile_count
+	return {"from": from, "to": position, "steps": maxi(0, steps)}
+
+# --- character skins ---------------------------------------------------------
+func is_skin_unlocked(id: String) -> bool:
+	return unlocked_skins.has(id)
+
+func unlock_skin(id: String) -> bool:
+	if not unlocked_skins.has(id):
+		unlocked_skins.append(id)
+		return true
+	return false
+
+func select_skin(id: String) -> bool:
+	if is_skin_unlocked(id):
+		selected_skin = id
+		return true
+	return false
 
 # Credit the reward for the tile the player landed on, at the roll's multiplier
 # (multiplier scales landing rewards, not distance — §3).
@@ -128,6 +164,8 @@ func to_dict() -> Dictionary:
 		"final_challenge_done": final_challenge_done,
 		"completed": completed_board_ids.duplicate(),
 		"roll_nonce": roll_nonce,
+		"selected_skin": selected_skin,
+		"unlocked_skins": unlocked_skins.duplicate(),
 	}
 
 static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
@@ -144,4 +182,12 @@ static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
 	if comp is Array:
 		s.completed_board_ids = comp.duplicate()
 	s.roll_nonce = maxi(0, int(d.get("roll_nonce", 0)))
+	s.selected_skin = String(d.get("selected_skin", "orb"))
+	var skins = d.get("unlocked_skins", ["orb"])
+	if skins is Array and not skins.is_empty():
+		s.unlocked_skins = []
+		for k in skins:
+			s.unlocked_skins.append(String(k))
+	if not s.unlocked_skins.has("orb"):
+		s.unlocked_skins.append("orb")
 	return s

@@ -69,6 +69,10 @@ class Board extends RefCounted:
 	var name: String = ""
 	var chapter_id: int = 0
 	var theme: String = ""
+	# Musical genre of the songs that play on this board — drives the board's
+	# visual theme (palette, waveform, motion). Set by the catalog assignment;
+	# defaults to "melodic" for the hand-authored starter board.
+	var genre: String = "melodic"
 	var palette: Dictionary = {}          # {bg, accent, secondary} hex strings
 	var generation_seed: int = 0
 	var version: int = 1

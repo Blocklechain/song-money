@@ -1,0 +1,37 @@
+# Chart difficulty configuration (spec Phase 6).
+#
+# IMPORTANT — adaptation to the SHIPPED game (spec Phase 6: "adapt the schema to
+# its ACTUAL gameplay mechanics; do not unnecessarily replace existing systems"):
+# the live game + leaderboards + progression are keyed to THREE difficulties
+# (easy / medium / hard), 4 lanes, and charts are produced by the ONE existing
+# deterministic engine (services/chart-worker, ALGORITHM_VERSION 1.0.0). The
+# factory emits THAT schema via THAT engine, so every generated chart is playable
+# today and round-trips through packages/contracts unchanged.
+#
+# The spec's richer SIX-tier ladder (beginner/easy/normal/hard/expert/master) is a
+# forward-compatible design: enabling it requires a game-side change (extend the
+# Difficulty enum across packages/contracts, chart-worker, the Godot client,
+# leaderboard/progression scoping, and a migration). Until that ships, 'emit' below
+# is the game's real set. The six-tier mapping is recorded for when it lands.
+
+# Difficulties the factory actually WRITES per track (must exist in the game).
+emit: [easy, medium, hard]
+
+# Forward-compatible 6-tier intent (NOT emitted until the game supports it). Each
+# maps onto the nearest shipped tier + a density scalar the richer engine would use.
+six_tier_intent:
+  beginner: { maps_to: easy,   density: 0.55, note: "sparse notes, strong beats, simple patterns" }
+  easy:     { maps_to: easy,   density: 0.75, note: "regular beats, occasional subdivisions" }
+  normal:   { maps_to: medium, density: 1.00, note: "beat + percussion patterns, moderate density" }
+  hard:     { maps_to: hard,   density: 1.25, note: "syncopation, faster patterns, melodic accents" }
+  expert:   { maps_to: hard,   density: 1.55, note: "dense subdivisions" }
+  master:   { maps_to: hard,   density: 1.90, note: "high-intensity, complex but playable" }
+
+# Playability guards (the shipped engine already enforces 4 lanes, per-difficulty
+# minimum note spacing, no overlapping conflicts, deterministic seeding). These
+# mirror its invariants for the validator to assert.
+guards:
+  lanes: 4
+  min_spacing_ms: { easy: 300, medium: 180, hard: 110 }
+  max_simultaneous: 1          # algorithm v1 emits single-lane taps (no chords yet)
+  allow_holds: false           # HOLD kind reserved; not emitted by v1
