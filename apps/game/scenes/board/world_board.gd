@@ -99,6 +99,7 @@ func _ready() -> void:
 	_theme = _resolve_theme(_board.genre)
 	CharacterSkins.refresh(_state)          # auto-unlock earned skins
 	_resolve_returning_gig()
+	_resolve_returning_event()
 	_build_environment()
 	build_board(_state)
 	_build_waveform()
@@ -703,7 +704,36 @@ func _on_roll() -> void:
 	_set_status(msg)
 	_refresh_unlocks()
 	_busy = false
+	# Landing on an event tile launches its musical mini-game (kind 1/2/3). The
+	# board resolves the reward on return (_resolve_returning_event).
+	if tile.type == BoardModel.T_EVENT:
+		_refresh()
+		_launch_event(tile.event_kind)
+		return
 	_refresh()
+
+# Launch the event mini-game for a tile's kind; the board is the return target.
+func _launch_event(kind: int) -> void:
+	GameFlow.start_board_event(maxi(1, kind), GameFlow.State.WORLD_BOARD)
+	GameFlow.to_state(GameFlow.State.EVENT_GAME)
+
+# On return from an event, grant its reward (coins/dice) and announce it.
+func _resolve_returning_event() -> void:
+	var ev: Dictionary = GameFlow.pending_event
+	if ev.is_empty():
+		return
+	var res: Dictionary = ev.get("result", {})
+	if res.is_empty():
+		GameFlow.clear_board_event()
+		return
+	var coins := int(res.get("coins", 0))
+	var dice := int(res.get("dice", 0))
+	_state.coins += coins
+	_state.dice += dice
+	BoardStore.save(_state)
+	var extra := ("  ·  +%d 🎲" % dice) if dice > 0 else ""
+	_pending_reward_msg = "Event complete — +%d 🪙%s" % [coins, extra]
+	GameFlow.clear_board_event()
 
 func _on_play_music() -> void:
 	# Launch a gig that returns here and awards dice on completion. Reuses the

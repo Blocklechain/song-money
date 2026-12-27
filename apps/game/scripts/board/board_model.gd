@@ -33,14 +33,16 @@ class TileDef extends RefCounted:
 	var index: int = 0
 	var type: String = "rest"
 	var landmark_id: String = ""   # set only when type == T_LANDMARK
+	var event_kind: int = 0        # 1..3 when type == T_EVENT (picks the mini-game), else 0
 
-	func _init(i: int = 0, t: String = "rest", lm: String = "") -> void:
+	func _init(i: int = 0, t: String = "rest", lm: String = "", ek: int = 0) -> void:
 		index = i
 		type = t
 		landmark_id = lm
+		event_kind = ek
 
 	func to_dict() -> Dictionary:
-		return {"index": index, "type": type, "landmark_id": landmark_id}
+		return {"index": index, "type": type, "landmark_id": landmark_id, "event_kind": event_kind}
 
 # An upgradeable landmark (5 stages; §7). Upgrade cost grows geometrically within
 # the board so later stages cost more without a hand-tuned table per board.
@@ -105,7 +107,7 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 		palette: Dictionary, seed: int, tile_count: int, path_type: String,
 		landmarks: Array, tile_weights: Dictionary, difficulty: String = "beginner",
 		reward_dice: int = 15, reward_coins: int = 1000, next_board_id: int = 0,
-		version: int = 1) -> Board:
+		version: int = 1, event_count: int = 3) -> Board:
 	var b := Board.new()
 	b.board_id = board_id
 	b.chapter_id = chapter_id
@@ -132,6 +134,27 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 			idx = (idx % (b.tile_count - 1)) + 1
 		lm_slots[idx] = (landmarks[j] as LandmarkDef).id
 
+	# Place EXACTLY `event_count` event tiles, spread around the ring (avoiding
+	# START + landmark slots), each tagged with a distinct mini-game kind cycling
+	# 1→2→3. Events never come from the random weighted pool (stripped below), so a
+	# board always has precisely these event spaces.
+	var event_slots := {}
+	var ek := 1
+	for e in range(event_count):
+		var eidx := int(round(float(e + 1) * b.tile_count / float(event_count + 1)))
+		eidx = clampi(eidx, 1, b.tile_count - 1)
+		var guard := 0
+		while (eidx == 0 or lm_slots.has(eidx) or event_slots.has(eidx)) and guard < b.tile_count * 2:
+			eidx = (eidx % (b.tile_count - 1)) + 1
+			guard += 1
+		if eidx != 0 and not lm_slots.has(eidx) and not event_slots.has(eidx):
+			event_slots[eidx] = ek
+			ek = (ek % 3) + 1
+
+	# The weighted pool never produces events (they are placed explicitly above).
+	var weights := tile_weights.duplicate()
+	weights.erase(T_EVENT)
+
 	var st := TourRoll.seed_state(seed & TourRoll.MASK)
 	var tiles: Array = []
 	for i in range(b.tile_count):
@@ -139,8 +162,10 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 			tiles.append(TileDef.new(0, T_START))
 		elif lm_slots.has(i):
 			tiles.append(TileDef.new(i, T_LANDMARK, String(lm_slots[i])))
+		elif event_slots.has(i):
+			tiles.append(TileDef.new(i, T_EVENT, "", int(event_slots[i])))
 		else:
-			tiles.append(TileDef.new(i, _weighted_pick(st, tile_weights)))
+			tiles.append(TileDef.new(i, _weighted_pick(st, weights)))
 	b.tiles = tiles
 	return b
 

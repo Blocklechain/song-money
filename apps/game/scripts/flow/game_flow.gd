@@ -51,7 +51,10 @@ extends Node
 # World-Tour additive note: TOUR is appended at the END (=18) so every existing
 # enum value is preserved. It is the 3D board meta screen (docs/design/
 # world-tour-meta.md); the gameplay/PLAYING path is unchanged.
-enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR, TOUR_SOCIAL, WORLD_BOARD }
+# World-Board additive note: EVENT_GAME is appended at the END (every existing
+# enum value preserved) — it is the musical event mini-game launched when the
+# token lands on one of the board's event tiles (World Board spec).
+enum State { BOOT, SPLASH, MENU, DISCOVER, SONG_SELECT, DIFFICULTY_SELECT, CALIBRATION, PLAYING, RESULTS, SONG_DETAIL, WALLET, STORE, LEADERBOARD, PLAYER_PROFILE, PROGRESSION, ACHIEVEMENTS, CHALLENGES, SETTINGS, TOUR, TOUR_SOCIAL, WORLD_BOARD, EVENT_GAME }
 
 # The inner gameplay-loop phases while on the PLAYING screen (SPEC §4).
 #   IDLE      — no attempt active.
@@ -144,6 +147,23 @@ func mark_tour_gig_played(submission_id: String = "") -> void:
 func clear_tour_gig() -> void:
 	pending_tour_gig = {}
 
+# --- Board event mini-game handoff -----------------------------------------
+# When the token lands on an event tile the board stores {kind, return_to} here
+# and to_state(EVENT_GAME). The mini-game scene runs, writes its {coins,dice,
+# score} into pending_event.result, and returns to `return_to`; the board reads
+# the result on return, grants it, and clears. Empty ({}) means no event pending.
+var pending_event: Dictionary = {}
+
+func start_board_event(kind: int, return_to: int) -> void:
+	pending_event = {"kind": kind, "return_to": return_to, "result": {}}
+
+func finish_board_event(result: Dictionary) -> void:
+	if not pending_event.is_empty():
+		pending_event["result"] = result.duplicate(true)
+
+func clear_board_event() -> void:
+	pending_event = {}
+
 # --- Navigation (scene-swap) layer -----------------------------------------
 # Full-screen view scene per State. Only the states a player lands on as a
 # standalone screen have a view here. PLAYING is the assembled gameplay scene,
@@ -188,6 +208,8 @@ const _VIEWS := {
 	# The 3D board game: rhythm play earns dice → roll → move → land rewards →
 	# upgrade landmarks → complete → unlock the next board.
 	State.WORLD_BOARD: "res://scenes/board/world_board.tscn",
+	# The musical event mini-game (3 kinds), launched from a board event tile.
+	State.EVENT_GAME: "res://scenes/board/event_game.tscn",
 }
 
 # Additively-registered views (Phase-3 build agents may register extra screens
