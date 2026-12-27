@@ -180,16 +180,15 @@ static func _paint_hero(root: Node3D, col: Color, glow: Color, energy: float) ->
 			if not has_texture:
 				var mat := StandardMaterial3D.new()
 				mat.albedo_color = col
-				mat.metallic = 0.55
-				mat.metallic_specular = 0.7
-				mat.roughness = 0.18
-				mat.clearcoat_enabled = true
-				mat.clearcoat = 0.6
+				mat.metallic = 0.25
+				mat.metallic_specular = 0.5
+				mat.roughness = 0.35          # diffuse enough that the sculpted form reads
 				mat.rim_enabled = true
-				mat.rim = 0.4
+				mat.rim = 0.35
 				mat.emission_enabled = true
 				mat.emission = glow
-				mat.emission_energy_multiplier = energy
+				# Gentle — a tint of glow, never enough to wash out the Hunyuan detail.
+				mat.emission_energy_multiplier = clampf(energy, 0.0, 0.6) * 0.5
 				mi.material_override = mat
 		for ch in n.get_children():
 			stack.append(ch)
