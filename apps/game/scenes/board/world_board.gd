@@ -168,8 +168,14 @@ func _tile_position(index: int, count: int) -> Vector3:
 func _make_tile(index: int, count: int, tile: BoardModel.TileDef) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Tile%d_%s" % [index, tile.type]
-	var mesh := BoxMesh.new()
-	mesh.size = TILE_SIZE
+	# A smooth, high-poly beveled puck (tapered cylinder) reads far more premium
+	# than a flat box — rounded, catches light, and takes a crisp specular.
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = TILE_SIZE.x * 0.52
+	mesh.bottom_radius = TILE_SIZE.x * 0.60
+	mesh.height = TILE_SIZE.y * 1.15
+	mesh.radial_segments = 32
+	mesh.rings = 2
 	mi.mesh = mesh
 	var pos := _tile_position(index, count)
 	# Special tiles sit a touch higher so they read at a glance.
@@ -209,25 +215,58 @@ func _make_landmark(id: String, base_pos: Vector3) -> Node3D:
 	root.position = base_pos
 	var def := _board.landmark_by_id(id)
 	var level := _state.landmark_level(id)
-	var col := Color("#90be6d").lightened(0.1)
+	var base_col := _palette_color("accent", Color("#ffd166"))
+	var top_col := _palette_color("secondary", Color("#4cc9f0"))
 	var tiers := maxi(1, level + 1)   # stage 0 = a single platform; grows with level
+	var y := 0.3
 	for t in range(tiers):
 		var mi := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		var shrink := 1.0 - 0.12 * t
-		mesh.size = Vector3(1.0 * shrink, 0.5, 1.0 * shrink)
+		# High-poly tapered drum tiers — a tower that narrows as it rises.
+		var mesh := CylinderMesh.new()
+		var base_r := 0.62 - 0.07 * t
+		mesh.bottom_radius = base_r
+		mesh.top_radius = base_r * 0.86
+		mesh.height = 0.5
+		mesh.radial_segments = 28
+		mesh.rings = 2
 		mi.mesh = mesh
-		mi.position = Vector3(0, 0.55 + t * 0.52, 0)
+		mi.position = Vector3(0, y, 0)
+		y += 0.52
 		var mat := StandardMaterial3D.new()
-		var tier_col := col.lerp(Color("#ffd166"), float(t) / float(maxi(1, def.max_level)))
+		var tier_col := base_col.lerp(top_col, float(t) / float(maxi(1, def.max_level)))
 		mat.albedo_color = tier_col
-		mat.metallic = 0.2
-		mat.roughness = 0.4
+		mat.metallic = 0.55
+		mat.metallic_specular = 0.7
+		mat.roughness = 0.28
+		mat.rim_enabled = true
+		mat.rim = 0.4
 		mat.emission_enabled = true
 		mat.emission = tier_col
-		mat.emission_energy_multiplier = 0.3 + 0.12 * t
+		mat.emission_energy_multiplier = 0.4 + 0.14 * t
 		mi.material_override = mat
 		root.add_child(mi)
+	# A glowing finial orb crowns the tower (brighter as it grows).
+	var finial := MeshInstance3D.new()
+	var orb := SphereMesh.new()
+	orb.radius = 0.26
+	orb.height = 0.52
+	orb.radial_segments = 32
+	orb.rings = 16
+	finial.mesh = orb
+	finial.position = Vector3(0, y + 0.1, 0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = top_col.lightened(0.2)
+	fmat.emission_enabled = true
+	fmat.emission = top_col.lightened(0.3)
+	fmat.emission_energy_multiplier = 1.6 + 0.25 * level
+	finial.material_override = fmat
+	root.add_child(finial)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = top_col
+	lamp.light_energy = 0.8 + 0.2 * level
+	lamp.omni_range = 4.0
+	lamp.position = Vector3(0, y + 0.1, 0)
+	root.add_child(lamp)
 	return root
 
 func _rebuild_landmark(id: String) -> void:
@@ -411,6 +450,55 @@ func _build_environment() -> void:
 	halo.material_override = hmat
 	add_child(halo)
 
+	# Glossy reflections for the metallic tiles/landmarks (mobile-renderer friendly;
+	# baked once since the board layout is static).
+	var probe := ReflectionProbe.new()
+	probe.name = "BoardReflection"
+	probe.size = Vector3(TILE_RADIUS * 2.6, 10.0, TILE_RADIUS * 2.6)
+	probe.origin_offset = Vector3(0, 2.0, 0)
+	probe.position = Vector3(0, 1.0, 0)
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.intensity = 0.8
+	probe.max_distance = 60.0
+	add_child(probe)
+
+	# Ambient drifting motes over the board — fine light specks for atmosphere.
+	var motes := GPUParticles3D.new()
+	motes.name = "BoardMotes"
+	motes.amount = 90
+	motes.lifetime = 6.0
+	motes.preprocess = 3.0
+	motes.visibility_aabb = AABB(Vector3(-TILE_RADIUS - 4, -1, -TILE_RADIUS - 4),
+		Vector3((TILE_RADIUS + 4) * 2, 10, (TILE_RADIUS + 4) * 2))
+	var mpm := ParticleProcessMaterial.new()
+	mpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mpm.emission_box_extents = Vector3(TILE_RADIUS + 3, 3.5, TILE_RADIUS + 3)
+	mpm.direction = Vector3(0, 1, 0)
+	mpm.spread = 25.0
+	mpm.gravity = Vector3(0, 0.15, 0)
+	mpm.initial_velocity_min = 0.1
+	mpm.initial_velocity_max = 0.35
+	mpm.scale_min = 0.4
+	mpm.scale_max = 1.1
+	mpm.color = accent.lightened(0.3)
+	motes.process_material = mpm
+	var spark := SphereMesh.new()
+	spark.radius = 0.035
+	spark.height = 0.07
+	spark.radial_segments = 6
+	spark.rings = 3
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_color = accent.lightened(0.4)
+	smat.emission_enabled = true
+	smat.emission = accent.lightened(0.4)
+	smat.emission_energy_multiplier = 1.6
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spark.material = smat
+	motes.draw_pass_1 = spark
+	motes.position = Vector3(0, 0.5, 0)
+	add_child(motes)
+
 	# Physics floor the 3D dice land on (invisible static collider at the tile top).
 	var floor_body := StaticBody3D.new()
 	floor_body.name = "DiceFloor"
@@ -457,11 +545,15 @@ func _animate_tiles(t: float) -> void:
 			continue
 		var phase := (float(i) / maxf(1.0, float(count))) * TAU
 		tile.position.y = sin(t * 2.2 + phase * 3.0) * 0.07
-	# Token hover (composes with movement tweens — only the mesh child bobs).
+	# Token hover (composes with movement tweens — only the mesh child bobs) + a
+	# slowly orbiting halo ring.
 	if _token != null:
 		var mesh := _token.get_node_or_null("SkinMesh")
 		if mesh != null:
 			(mesh as Node3D).position.y = sin(t * 2.0) * 0.14 + 0.14
+		var ring := _token.get_node_or_null("SkinRing")
+		if ring != null:
+			(ring as Node3D).rotation.y = t * 1.4
 
 func _build_waveform() -> void:
 	_wave_mesh = ImmediateMesh.new()
