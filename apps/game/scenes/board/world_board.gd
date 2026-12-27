@@ -403,12 +403,14 @@ func _build_environment() -> void:
 	cam.fov = 56.0   # slightly tighter lens = a more cinematic compression
 	cam.position = Vector3(0, CAM_HEIGHT, CAM_BACK)
 	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
-	# Tilt-shift miniature look: keep the token/front crisp, soften the far rim.
+	# A very gentle far-rim softening only — the whole board must stay readable, so
+	# depth-of-field pushes well past the ring and stays subtle (no tilt-shift blur
+	# over the tiles themselves).
 	var cam_attr := CameraAttributesPractical.new()
 	cam_attr.dof_blur_far_enabled = true
-	cam_attr.dof_blur_far_distance = 14.0
-	cam_attr.dof_blur_far_transition = 8.0
-	cam_attr.dof_blur_amount = 0.08
+	cam_attr.dof_blur_far_distance = 60.0
+	cam_attr.dof_blur_far_transition = 20.0
+	cam_attr.dof_blur_amount = 0.02
 	cam.attributes = cam_attr
 	add_child(cam)
 	_camera = cam
@@ -448,25 +450,26 @@ func _build_environment() -> void:
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.95
+	env.ambient_light_energy = 0.65
 	# Cinematic grade: HDR bloom, ambient occlusion, soft depth fog, punchy tone.
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.25
-	env.glow_hdr_threshold = 0.9
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.2          # only genuinely bright emissives bloom
 	env.ssao_enabled = true
 	env.ssao_radius = 2.2
-	env.ssao_intensity = 2.0
+	env.ssao_intensity = 1.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.92
+	env.tonemap_white = 4.0
 	env.fog_enabled = true
-	env.fog_light_color = accent.lightened(0.08)
-	env.fog_density = 0.010
+	env.fog_light_color = bg.lightened(0.25)   # neutral, not the yellow accent
+	env.fog_density = 0.0022                    # a whisper of depth, not a haze
+	env.fog_sky_affect = 0.0                    # keep the sky crisp
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.18
-	env.adjustment_contrast = 1.06
-	env.adjustment_brightness = 1.02
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.05
+	env.adjustment_brightness = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
