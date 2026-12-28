@@ -26,7 +26,13 @@ signal progress(song_id: String, phase: String)   # phase: "chart:<diff>" | "aud
 const CACHE_DIR := "user://songs"
 
 # Origin base (no trailing slash), e.g. https://assets.song.money or http://127.0.0.1:8788.
+# Used in DIRECT mode (dev static origin / public bucket).
 var asset_base: String = ""
+# PRIVATE-R2 mode: a presign endpoint that trades a song id for short-lived signed
+# GET URLs (so the bucket stays private). When set, it takes precedence over
+# asset_base. `url_token` is sent as both Authorization: Bearer and apikey.
+var url_endpoint: String = ""
+var url_token: String = ""
 var timeout_seconds: float = 30.0
 # Cap an audio download so a bad origin can't fill the disk (base units: bytes).
 var max_audio_bytes: int = 32 * 1024 * 1024
@@ -63,8 +69,8 @@ func is_cached(song_id: String, difficulties: Array) -> bool:
 func ensure(song_id: String, difficulties: Array) -> Dictionary:
 	if song_id == "":
 		return {"ok": false, "cached": false, "error": "empty song_id"}
-	if asset_base == "":
-		return {"ok": false, "cached": false, "error": "no asset_base configured"}
+	if asset_base == "" and url_endpoint == "":
+		return {"ok": false, "cached": false, "error": "no asset source configured"}
 	if is_cached(song_id, difficulties):
 		return {"ok": true, "cached": true, "error": ""}
 	_ensure_http()
@@ -73,10 +79,21 @@ func ensure(song_id: String, difficulties: Array) -> Dictionary:
 	if err != OK and not DirAccess.dir_exists_absolute(base):
 		return {"ok": false, "cached": false, "error": "cannot create cache dir"}
 
+	# Resolve per-asset URLs: via the presign endpoint (private R2) or built
+	# directly against asset_base (dev static origin / public bucket).
+	var resolved: Dictionary = await _resolve_urls(song_id, difficulties)
+	if not resolved.get("ok", false):
+		_cleanup(base)
+		return {"ok": false, "cached": false, "error": "resolve urls: %s" % resolved.get("error", "?")}
+	var chart_urls: Dictionary = resolved.get("charts", {})
+
 	# 1. Charts — fetch, VALIDATE, then write (never write an invalid chart).
 	for d in difficulties:
 		var diff := str(d)
-		var url := "%s/songs/%s/%s.json" % [asset_base, song_id, diff]
+		var url: String = chart_urls.get(diff, "")
+		if url == "":
+			_cleanup(base)
+			return {"ok": false, "cached": false, "error": "no url for chart %s" % diff}
 		var got := await _fetch(url)
 		if not got.ok:
 			_cleanup(base)
@@ -92,7 +109,10 @@ func ensure(song_id: String, difficulties: Array) -> Dictionary:
 		progress.emit(song_id, "chart:%s" % diff)
 
 	# 2. Audio — fetch, write, then VALIDATE it loads as Ogg Vorbis.
-	var audio_url := "%s/songs/%s/audio.ogg" % [asset_base, song_id]
+	var audio_url: String = resolved.get("audio", "")
+	if audio_url == "":
+		_cleanup(base)
+		return {"ok": false, "cached": false, "error": "no url for audio"}
 	var audio := await _fetch(audio_url)
 	if not audio.ok:
 		_cleanup(base)
@@ -107,6 +127,41 @@ func ensure(song_id: String, difficulties: Array) -> Dictionary:
 
 	progress.emit(song_id, "done")
 	return {"ok": true, "cached": false, "error": ""}
+
+# Resolve per-asset download URLs → { ok, charts: {diff: url}, audio: url, error }.
+# Presign endpoint when configured (private R2), else direct against asset_base.
+func _resolve_urls(song_id: String, difficulties: Array) -> Dictionary:
+	if url_endpoint != "":
+		return await _resolve_via_endpoint(song_id, difficulties)
+	var charts := {}
+	for d in difficulties:
+		charts[str(d)] = "%s/songs/%s/%s.json" % [asset_base, song_id, str(d)]
+	return {"ok": true, "charts": charts, "audio": "%s/songs/%s/audio.ogg" % [asset_base, song_id], "error": ""}
+
+# POST {id, difficulties} to the presign endpoint; expect {charts:{diff:url}, audio:url}.
+func _resolve_via_endpoint(song_id: String, difficulties: Array) -> Dictionary:
+	var headers := ["Content-Type: application/json"]
+	if url_token != "":
+		headers.append("Authorization: Bearer %s" % url_token)
+		headers.append("apikey: %s" % url_token)
+	var body := JSON.stringify({"id": song_id, "difficulties": difficulties})
+	var started := _http.request(url_endpoint, headers, HTTPClient.METHOD_POST, body)
+	if started != OK:
+		return {"ok": false, "error": "request start %d" % started}
+	var res = await _http.request_completed
+	if res[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"ok": false, "error": "transport %d" % res[0]}
+	if res[1] < 200 or res[1] >= 300:
+		return {"ok": false, "error": "http %d" % res[1]}
+	var data = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
+	if typeof(data) != TYPE_DICTIONARY or not data.get("ok", false):
+		return {"ok": false, "error": "bad presign response"}
+	var charts := {}
+	var raw_charts = data.get("charts", {})
+	if typeof(raw_charts) == TYPE_DICTIONARY:
+		for k in raw_charts:
+			charts[str(k)] = str(raw_charts[k])
+	return {"ok": true, "charts": charts, "audio": str(data.get("audio", "")), "error": ""}
 
 # One GET → { ok: bool, body: PackedByteArray, error: String }.
 func _fetch(url: String) -> Dictionary:

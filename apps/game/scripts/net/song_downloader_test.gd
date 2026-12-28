@@ -64,6 +64,16 @@ func test_ensure_refuses_without_config() -> void:
 	assert_false(r2.get("ok"), "missing asset_base refused")
 	assert_false(dl.is_cached("x", ["easy"]), "refusal creates nothing")
 
+# --- URL resolution ---------------------------------------------------------
+func test_resolve_direct_builds_origin_urls() -> void:
+	var dl := SongDownloader.new()
+	dl.asset_base = "http://origin.example"
+	var r: Dictionary = await dl._resolve_urls("sid", ["easy", "hard"])
+	assert_true(r.get("ok"), "direct resolve ok")
+	assert_eq(r["charts"]["easy"], "http://origin.example/songs/sid/easy.json")
+	assert_eq(r["charts"]["hard"], "http://origin.example/songs/sid/hard.json")
+	assert_eq(r["audio"], "http://origin.example/songs/sid/audio.ogg")
+
 # --- ApiConfig asset-origin precedence --------------------------------------
 func test_effective_asset_base_falls_back_to_api() -> void:
 	var cfg := ApiConfig.new()

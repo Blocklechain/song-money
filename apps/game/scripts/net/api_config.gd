@@ -24,6 +24,12 @@ const ENV_OFFLINE := "SONGMONEY_API_OFFLINE"
 # the API host — big binaries stream from object storage, not through the API.
 # When unset, the asset origin defaults to the API base_url (single-origin dev).
 const ENV_ASSET_BASE_URL := "SONGMONEY_ASSET_BASE_URL"
+# Private-R2 mode: a presign endpoint (e.g. a Supabase Edge Function) that trades
+# a song id for short-lived signed GET URLs. When set, SongDownloader resolves
+# URLs through it instead of building <asset_base>/songs/... directly, so the R2
+# bucket can stay private. The token is sent as a bearer + apikey (anon key).
+const ENV_ASSET_URL_ENDPOINT := "SONGMONEY_ASSET_URL_ENDPOINT"
+const ENV_ASSET_URL_TOKEN := "SONGMONEY_ASSET_URL_TOKEN"
 const OVERRIDE_PATH := "user://api_config.json"
 # Bundled at export by CI (from the SONGMONEY_API_BASE_URL secret) so a release
 # build points at the live catalog. Beats the localhost default; env + the user
@@ -37,6 +43,9 @@ var base_url: String = DEFAULT_LOCAL_BASE_URL
 # Asset origin for streamed song assets. Empty → effective_asset_base() falls
 # back to base_url. Set from env/override/build config, same precedence as base_url.
 var asset_base_url: String = ""
+# Private-R2 presign endpoint + its bearer/anon token (empty → direct asset_base).
+var asset_url_endpoint: String = ""
+var asset_url_token: String = ""
 # Serve bundled fixtures instead of the network (labelled; tests/offline only).
 var offline_mode: bool = false
 # Per-request timeout in seconds.
@@ -52,6 +61,12 @@ static func load_default() -> ApiConfig:
 	var env_asset := OS.get_environment(ENV_ASSET_BASE_URL)
 	if env_asset != "":
 		cfg.asset_base_url = env_asset
+	var env_endpoint := OS.get_environment(ENV_ASSET_URL_ENDPOINT)
+	if env_endpoint != "":
+		cfg.asset_url_endpoint = env_endpoint
+	var env_token := OS.get_environment(ENV_ASSET_URL_TOKEN)
+	if env_token != "":
+		cfg.asset_url_token = env_token
 	if OS.get_environment(ENV_OFFLINE) == "1":
 		cfg.offline_mode = true
 	# 2. user override file (does not override an explicit env var for base_url)
@@ -65,6 +80,10 @@ static func load_default() -> ApiConfig:
 					cfg.base_url = str(parsed["base_url"])
 				if env_asset == "" and parsed.has("asset_base_url"):
 					cfg.asset_base_url = str(parsed["asset_base_url"])
+				if env_endpoint == "" and parsed.has("asset_url_endpoint"):
+					cfg.asset_url_endpoint = str(parsed["asset_url_endpoint"])
+				if env_token == "" and parsed.has("asset_url_token"):
+					cfg.asset_url_token = str(parsed["asset_url_token"])
 				if parsed.has("offline_mode"):
 					cfg.offline_mode = bool(parsed["offline_mode"])
 				if parsed.has("timeout_seconds"):
@@ -82,12 +101,17 @@ static func load_default() -> ApiConfig:
 					cfg.base_url = str(bparsed["base_url"])
 				if bparsed.has("asset_base_url"):
 					cfg.asset_base_url = str(bparsed["asset_base_url"])
+				if bparsed.has("asset_url_endpoint"):
+					cfg.asset_url_endpoint = str(bparsed["asset_url_endpoint"])
+				if bparsed.has("asset_url_token"):
+					cfg.asset_url_token = str(bparsed["asset_url_token"])
 				if bparsed.has("offline_mode"):
 					cfg.offline_mode = bool(bparsed["offline_mode"])
 				if bparsed.has("timeout_seconds"):
 					cfg.timeout_seconds = float(bparsed["timeout_seconds"])
 	cfg.base_url = cfg.base_url.rstrip("/")
 	cfg.asset_base_url = cfg.asset_base_url.rstrip("/")
+	cfg.asset_url_endpoint = cfg.asset_url_endpoint.rstrip("/")
 	return cfg
 
 # Absolute URL for an API path (`path` begins with "/").

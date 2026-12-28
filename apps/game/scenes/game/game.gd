@@ -403,15 +403,20 @@ func _ensure_song_streamed(song_id: String, difficulty: String) -> void:
 	# Offline mode never streams (fixtures only).
 	if Api.is_offline():
 		return
-	var base := Api.config().effective_asset_base()
-	if base == "" or base.begins_with("res://"):
+	var cfg := Api.config()
+	var endpoint := cfg.asset_url_endpoint
+	var base := cfg.effective_asset_base()
+	# Nothing to stream from: no presign endpoint and no (non-res://) origin.
+	if endpoint == "" and (base == "" or base.begins_with("res://")):
 		return
 	var dl := _downloader
 	var owned := false
 	if dl == null:
 		dl = SongDownloader.new()
 		dl.asset_base = base
-		dl.timeout_seconds = Api.config().timeout_seconds
+		dl.url_endpoint = endpoint
+		dl.url_token = cfg.asset_url_token
+		dl.timeout_seconds = cfg.timeout_seconds
 		add_child(dl)
 		owned = true
 	var res: Dictionary = await dl.ensure(song_id, [difficulty])
