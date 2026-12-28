@@ -42,11 +42,13 @@ class RewardResult:
 
 var _provider = null
 
-# Pick the adapter. Dev adapter by default so the token-refill loop is playable
-# locally; a real build swaps in the plugin adapter once an ad SDK is wired.
+# Pick the adapter: the real AdMob adapter when the iOS plugin singleton is
+# present (device builds with the plugin wired), otherwise the dev adapter so the
+# token-refill loop stays playable/testable in the editor and headless.
 static func make_default() -> RewardedAds:
 	var a := RewardedAds.new()
-	a._provider = DevRewardedAds.new()
+	var admob := AdmobRewardedAds.new()
+	a._provider = admob if admob.is_available() else DevRewardedAds.new()
 	return a
 
 func set_provider(p) -> void:
@@ -79,3 +81,39 @@ class PluginRewardedAds:
 		return false
 	func show_rewarded() -> RewardResult:
 		return RewardResult.fail("rewarded ads not wired for this platform")
+
+# PRODUCTION iOS AdMob adapter. Mirrors the StoreKit bridge's native-singleton
+# pattern: an iOS Godot plugin registers the Engine singleton below and exposes a
+# single-call contract:
+#
+#   method  show_rewarded(ad_unit_id: String)   # loads + shows, always terminal
+#   signal  rewarded_result(result: Dictionary)
+#             { "status": "earned"|"cancelled"|"failed", "error": String }
+#
+# Until that plugin is wired the singleton is absent and is_available() is false,
+# so make_default() falls back to the dev adapter. It NEVER fabricates an earned
+# result — a refill happens only on a real `earned` from the SDK's reward callback.
+class AdmobRewardedAds:
+	extends RefCounted
+	const PLUGIN_SINGLETON := "SongMoneyAdMob"
+
+	func _plugin():
+		if Engine.has_singleton(PLUGIN_SINGLETON):
+			return Engine.get_singleton(PLUGIN_SINGLETON)
+		return null
+
+	func is_available() -> bool:
+		return _plugin() != null
+
+	func show_rewarded() -> RewardResult:
+		var plugin = _plugin()
+		if plugin == null:
+			return RewardResult.fail("AdMob plugin '%s' not present" % PLUGIN_SINGLETON)
+		plugin.show_rewarded(AdConfig.rewarded_unit_id())
+		var result: Dictionary = await plugin.rewarded_result
+		var status := str(result.get("status", "failed"))
+		if status == "earned":
+			return RewardResult.ok()
+		if status == "cancelled":
+			return RewardResult.cancel()
+		return RewardResult.fail(str(result.get("error", status)))

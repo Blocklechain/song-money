@@ -31,3 +31,23 @@ func test_no_provider_is_safe() -> void:
 	assert_false(ads.is_available())
 	var r: RewardedAds.RewardResult = await ads.show_rewarded()
 	assert_false(r.earned, "no provider → no reward, no crash")
+
+func test_admob_adapter_unavailable_without_plugin() -> void:
+	# No iOS AdMob plugin singleton in the editor/headless → unavailable, never
+	# fabricates a reward.
+	var admob := RewardedAds.AdmobRewardedAds.new()
+	assert_false(admob.is_available(), "AdMob adapter inert without the iOS plugin")
+	var r: RewardedAds.RewardResult = await admob.show_rewarded()
+	assert_false(r.earned, "unavailable AdMob never earns")
+
+func test_make_default_falls_back_to_dev() -> void:
+	# With no AdMob plugin present, make_default() must still give a working
+	# (dev) provider so the refill loop is playable.
+	var ads := RewardedAds.make_default()
+	assert_true(ads.is_available(), "make_default falls back to the dev adapter")
+
+func test_ad_config_uses_test_unit_in_dev() -> void:
+	# The editor/headless test run is not a release build, so the TEST unit is used.
+	assert_true(AdConfig.is_test_unit(), "dev/editor uses Google's test ad unit")
+	assert_eq(AdConfig.rewarded_unit_id(), AdConfig.TEST_REWARDED_INTERSTITIAL_UNIT_ID)
+	assert_eq(AdConfig.APP_ID, "ca-app-pub-5941269792119907~4741072508")
