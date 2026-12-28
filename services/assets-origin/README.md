@@ -40,10 +40,18 @@ SONGMONEY_ASSET_BASE_URL=http://127.0.0.1:8788 godot --path apps/game
 
 ## Populating assets (auto-charter)
 
-Charts + `.ogg` are produced by the auto-charter (ffmpeg onset detection → chart
-JSON + Vorbis), which writes the same `<song_id>/{easy,medium,hard}.json` +
-`audio.ogg` layout. Stage a tree of those under `<ASSETS_DIR>/songs/` and the
-origin serves them as-is.
+Charts + `.ogg` are produced by `auto_chart.py` (ffmpeg onset detection → chart
+JSON + native-Vorbis `.ogg`), which writes the origin layout directly. It ranks
+onsets by strength and fills gaps per difficulty for a real easy≪medium≪hard
+spread, validates every chart's shape, and is re-runnable (skips already-charted
+songs; re-charts when the algorithm version changes, reusing the `.ogg`).
+
+```bash
+OUT_DIR=./public SRC_DIR=/music/emblade ID_PREFIX=emblade_ python3 auto_chart.py
+```
+
+`SRC_DIR`/`SRC_GLOB`/`ID_PREFIX`/`LIMIT` are env-configured (see the script header).
+Needs `ffmpeg` + `numpy`.
 
 ## Production (R2 + CDN)
 
