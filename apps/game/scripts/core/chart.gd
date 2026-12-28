@@ -29,6 +29,35 @@ var content_hash: String = ""
 func duration_ms() -> int:
 	return audio_duration_ms
 
+# A time-limited copy for the board's "play-song" CLIPS — the 60-second Emblade
+# clips played for dice (Play Music + card replays), as opposed to the full-track
+# Emblade's Challenge. Keeps notes that start before `ms`, caps audio_duration_ms
+# (the Conductor's completion threshold, so the song ends at the clip point), and
+# recomputes note_count. max_score stays at the format's fixed value — scoring is
+# per-note, so a shorter clip just weights each note more. Returns self unchanged
+# for a non-positive clip or one no shorter than the track.
+func clipped(ms: int) -> Chart:
+	if ms <= 0 or ms >= audio_duration_ms:
+		return self
+	var c := Chart.new()
+	c.chart_id = chart_id
+	c.song_id = song_id
+	c.difficulty = difficulty
+	c.algorithm_version = algorithm_version
+	c.chart_version = chart_version
+	c.audio_duration_ms = ms
+	c.offset_ms = offset_ms
+	c.lanes = lanes
+	c.max_score = max_score
+	c.content_hash = content_hash
+	var kept: Array[ChartNote] = []
+	for n in notes:
+		if n.t_ms < ms:
+			kept.append(n)
+	c.notes = kept
+	c.note_count = kept.size()
+	return c
+
 func to_dict() -> Dictionary:
 	var note_dicts: Array = []
 	for n in notes:

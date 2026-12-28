@@ -114,6 +114,11 @@ var pending_profile_handle: String = ""
 # flow and headless test is byte-for-byte unchanged.
 var pending_assist_level: int = 0
 var pending_dynamic_assist: bool = false
+# One-shot clip length (ms) for the next launch: the board's "play-song" clips
+# (Play Music + card replays) set 60000 so only a 60s slice plays; 0 = full track
+# (Emblade's Challenge, song-select). play() consumes and resets this to 0 so it
+# can never leak into a later launch.
+var pending_clip_ms: int = 0
 # The live in-song easing director (null unless pending_dynamic_assist armed).
 var _director = null
 

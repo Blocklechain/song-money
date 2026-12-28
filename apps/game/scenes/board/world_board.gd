@@ -10,6 +10,9 @@
 # in a smoke test (tweens are skipped out of tree).
 extends Node3D
 
+# "Play-song" clip length: Play Music + card replays play a 60-second Emblade
+# clip; the full track is reserved for Emblade's Challenge squares.
+const PLAY_CLIP_MS := 60000
 const TILE_RADIUS := 6.0
 const TILE_SIZE := Vector3(1.3, 0.42, 1.3)
 const TOKEN_LIFT := 0.9
@@ -1153,6 +1156,7 @@ func _launch_challenge() -> void:
 	})
 	GameFlow.pending_song_id = String(song.id)
 	GameFlow.pending_difficulty = "hard"
+	GameFlow.pending_clip_ms = 0            # challenge = the FULL Emblade track
 	GameFlow.to_state(GameFlow.State.PLAYING)
 
 # Launch the event mini-game for a tile's kind; the board is the return target.
@@ -1191,8 +1195,13 @@ func _on_play_music() -> void:
 		"board_gig": true,
 		"final_challenge": final_challenge,
 	})
-	GameFlow.pending_song_id = ""          # fixture for now; catalog song later
+	# Play Music = a 60-second Emblade CLIP (a random track; falls back to the
+	# bundled fixture if nothing is cached/streamable). The full track is reserved
+	# for Emblade's Challenge squares.
+	var songs := EmbladeSongs.all()
+	GameFlow.pending_song_id = String((songs[randi() % songs.size()] as Dictionary).get("id", "")) if not songs.is_empty() else ""
 	GameFlow.pending_difficulty = "easy"
+	GameFlow.pending_clip_ms = PLAY_CLIP_MS
 	GameFlow.to_state(GameFlow.State.PLAYING)
 
 func _on_upgrade() -> void:
@@ -1534,4 +1543,5 @@ func _launch_card_replay(id: String) -> void:
 	})
 	GameFlow.pending_song_id = id
 	GameFlow.pending_difficulty = "medium"
+	GameFlow.pending_clip_ms = PLAY_CLIP_MS   # cards play a 60s clip, not the full track
 	GameFlow.to_state(GameFlow.State.PLAYING)

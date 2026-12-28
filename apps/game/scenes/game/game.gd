@@ -306,6 +306,14 @@ func play(difficulty: String) -> bool:
 		loaded = _load_fixture(difficulty)
 	if not loaded:
 		return false
+	# One-shot clip: the board's "play-song" launches (Play Music + card replays)
+	# ask for a 60s slice via GameFlow.pending_clip_ms; full-track launches leave it
+	# 0. Consume + reset so it never leaks into the next launch, then trim the chart
+	# (the Conductor ends the song at the clipped audio_duration_ms).
+	var clip_ms := GameFlow.pending_clip_ms
+	GameFlow.pending_clip_ms = 0
+	if clip_ms > 0 and _chart != null:
+		_chart = _chart.clipped(clip_ms)
 	# Feed the visualizer host the current song's artist-selected VisualizerConfig
 	# (SPEC §7), now that the song is known. Clamped by the player's shared settings.
 	_apply_visualizer_config()
