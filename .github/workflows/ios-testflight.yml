@@ -96,23 +96,33 @@ jobs:
             export_presets.cfg
           echo "Build number ${BUILD_NUMBER}; export_project_only=true; team ${ASC_TEAM_ID}."
 
-      - name: Point build at the live catalog (api_config.build.json)
+      - name: Point build at the live catalog + song origin (api_config.build.json)
         env:
           SONGMONEY_API_BASE_URL: ${{ secrets.SONGMONEY_API_BASE_URL }}
+          SONGMONEY_ASSET_BASE_URL: ${{ secrets.SONGMONEY_ASSET_BASE_URL }}
         run: |
           set -euo pipefail
-          # When the SONGMONEY_API_BASE_URL secret is set (the deployed catalog),
-          # bake it in so the shipped build streams the real catalog instead of the
-          # bundled offline fixtures. Unset → build stays on fixtures (today's
-          # behaviour). ApiConfig reads res://api_config.build.json below env + the
-          # user override. See apps/game/scripts/net/api_config.gd.
-          if [ -n "${SONGMONEY_API_BASE_URL:-}" ]; then
-            printf '{"base_url":"%s","offline_mode":false}\n' "${SONGMONEY_API_BASE_URL}" \
-              > apps/game/api_config.build.json
-            echo "Bundled catalog URL → ${SONGMONEY_API_BASE_URL}"
+          # Bake the deployed endpoints so the shipped build streams the real
+          # catalogue + songs instead of the bundled offline fixtures:
+          #   base_url        — the catalogue/leaderboard API (SONGMONEY_API_BASE_URL)
+          #   asset_base_url  — the song origin; SongDownloader fetches
+          #                     <asset_base>/songs/<id>/<diff>.json + audio.ogg
+          #                     (song.money serves these). Streaming works on this
+          #                     alone — the board uses the baked Emblade catalogue.
+          # Either/both unset → that part stays on fixtures. ApiConfig reads
+          # res://api_config.build.json below env + the user override
+          # (apps/game/scripts/net/api_config.gd).
+          api="${SONGMONEY_API_BASE_URL:-}"
+          asset="${SONGMONEY_ASSET_BASE_URL:-}"
+          if [ -n "$api" ] || [ -n "$asset" ]; then
+            parts='"offline_mode":false'
+            [ -n "$api" ] && parts="$parts,\"base_url\":\"$api\""
+            [ -n "$asset" ] && parts="$parts,\"asset_base_url\":\"$asset\""
+            printf '{%s}\n' "$parts" > apps/game/api_config.build.json
+            echo "Bundled config → $(cat apps/game/api_config.build.json)"
           else
             rm -f apps/game/api_config.build.json
-            echo "SONGMONEY_API_BASE_URL not set — build uses offline fixtures."
+            echo "No API/asset URL set — build uses offline fixtures."
           fi
 
       - name: Godot export → Xcode project
