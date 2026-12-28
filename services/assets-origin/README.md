@@ -53,21 +53,47 @@ OUT_DIR=./public SRC_DIR=/music/emblade ID_PREFIX=emblade_ python3 auto_chart.py
 `SRC_DIR`/`SRC_GLOB`/`ID_PREFIX`/`LIMIT` are env-configured (see the script header).
 Needs `ffmpeg` + `numpy`.
 
-## Production (R2 + CDN)
+## Production (R2 public bucket)
 
-The origin is intentionally dumb static hosting, so production is object storage:
+The origin is intentionally dumb static hosting, so production is a **public** R2
+bucket. Gameplay assets (charts + playable audio) are non-sensitive and served
+directly — the private masters live in a SEPARATE bucket and are never public.
 
-1. Sync the `songs/` tree to an R2 bucket (immutable keys — chart content is
-   content-hashed, audio is per-song):
-   ```bash
-   rclone sync ./assets/songs r2:songmoney-assets/songs
-   ```
-2. Front the bucket with a CDN (Cloudflare) and set the game's
-   `SONGMONEY_ASSET_BASE_URL` (or `api_config.build.json`'s `asset_base_url`) to the
-   CDN origin.
-3. Assets are served `Cache-Control: immutable` (see `server.mjs`) — safe because
-   a chart/audio URL never changes content for a given song+version.
+- **Account:** `d9a19111b0904aa3a8f296e1f92307a0`
+- **Public asset bucket:** `song-game`  (CORS: GET/HEAD `*`)
+- **Private masters bucket:** `song`  (presigned-only; DO NOT make public)
+- **Creds:** S3 keypair in `/opt/blockle/secrets/songmoney-r2.env` on `blockle-box`.
+  (The keypair can create buckets, set CORS, and upload, but CANNOT enable the
+  public domain — that needs a Cloudflare API token or the dashboard.)
 
-No secrets live here; the origin serves public, read-only, already-cleared assets.
-Rights/compliance gating happens upstream in the catalog API before a song is
-published and its assets are synced.
+### 1. Upload assets (`upload_r2.py`)
+
+Keys land at `songs/<id>/{easy,medium,hard}.json` + `audio.ogg`. Credentials are
+piped in on stdin so they never hit disk or argv:
+
+```bash
+ssh blockle-box 'cat /opt/blockle/secrets/songmoney-r2.env' \
+  | SONGS_DIR="$HOME/Library/Application Support/Godot/app_userdata/song.money/songs" \
+    BUCKET=song-game python3 upload_r2.py
+```
+
+Idempotent (skips objects already present at the same size; `FORCE=1` re-puts,
+`ONLY=id1,id2` limits). Mac→R2 direct — R2 ingress is free.
+
+### 2. Enable public access (one-time, dashboard or Cloudflare API)
+
+- **Dashboard:** R2 → `song-game` → Settings → *Public Development URL* → Enable.
+  Cloudflare assigns `https://pub-<hash>.r2.dev`. (Or connect a custom domain,
+  e.g. `game-assets.song.money`.)
+- **API (needs a `cfat_` R2 token):**
+  `PUT /accounts/<acc>/r2/buckets/song-game/domains/managed  {"enabled":true}`
+
+### 3. Point the client at it
+
+Set the game's `SONGMONEY_ASSET_BASE_URL` (or `api_config.build.json`'s
+`asset_base_url`) to the public domain. `SongDownloader` GETs
+`<base>/songs/<id>/<difficulty>.json` + `audio.ogg` — no client change.
+
+Assets are served `Cache-Control: immutable` — safe because a chart/audio URL
+never changes content for a given song. Rights/compliance gating happens upstream
+before a song's assets are uploaded.
