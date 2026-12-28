@@ -92,6 +92,8 @@ var _completion_bar: ProgressBar = null
 var _completion_label: Label = null
 var _dice_label: Label = null
 var _coins_label: Label = null
+var _tokens_label: Label = null        # play-song tokens (energy gate)
+var _rewarded_ads: RewardedAds = null  # injectable for tests
 var _status_label: Label = null
 var _roll_btn: Button = null
 var _play_btn: Button = null
@@ -894,8 +896,10 @@ func _build_hud() -> void:
 	res.add_theme_constant_override("separation", 28)
 	_dice_label = _label("", 34, Color("#4cc9f0"))
 	_coins_label = _label("", 34, Color("#ffd166"))
+	_tokens_label = _label("", 34, Color("#80ffd1"))
 	res.add_child(_dice_label)
 	res.add_child(_coins_label)
+	res.add_child(_tokens_label)
 	top.add_child(res)
 	root.add_child(top)
 
@@ -958,6 +962,8 @@ func _refresh() -> void:
 	_completion_label.text = "Board %d%% built" % int(round(frac * 100.0))
 	_dice_label.text = "🎲 %d" % _state.dice
 	_coins_label.text = "🪙 %d" % _state.coins
+	if _tokens_label != null:
+		_tokens_label.text = "▶ %d/%d" % [_state.play_tokens, BoardState.MAX_PLAY_TOKENS]
 	_update_buttons()
 
 func _update_buttons() -> void:
@@ -1052,6 +1058,79 @@ func _on_roll() -> void:
 		return
 	_refresh()
 
+# --- play-song token gate ----------------------------------------------------
+func _rewarded() -> RewardedAds:
+	if _rewarded_ads == null:
+		_rewarded_ads = RewardedAds.make_default()
+	return _rewarded_ads
+
+# Spend one play-song token to start a song. On success persists + refreshes the
+# HUD and returns true. When out of tokens, shows the rewarded-ad refill prompt
+# and returns false; if the ad is watched, `retry` restarts the song.
+func _try_spend_play_token(retry: Callable) -> bool:
+	if _state.spend_play_token():
+		BoardStore.save(_state)
+		_refresh()
+		return true
+	_prompt_refill(retry)
+	return false
+
+# Out-of-tokens modal: watch a rewarded ad to refill play tokens to the max.
+func _prompt_refill(retry: Callable) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var scrim := ColorRect.new()
+	scrim.color = Color(0, 0, 0, 0.72)
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(scrim)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#1a1030")
+	sb.set_corner_radius_all(24)
+	sb.set_content_margin_all(40)
+	panel.add_theme_stylebox_override("panel", sb)
+	scrim.add_child(panel)
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(620, 0)
+	vb.add_theme_constant_override("separation", 20)
+	panel.add_child(vb)
+	var title := _label("Out of play tokens", 44, Color("#80ffd1"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(title)
+	var sub := _label("Watch a short ad to refill to %d and keep playing songs for dice." % BoardState.MAX_PLAY_TOKENS, 28, Color("#eef0ff"))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(sub)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	var watch := _action_button("▶ Watch ad", Color("#90be6d"), Vector2(300, 110))
+	var cancel := _action_button("Not now", Color("#6c757d"), Vector2(240, 110))
+	row.add_child(watch)
+	row.add_child(cancel)
+	vb.add_child(row)
+	add_child(layer)
+	cancel.pressed.connect(func() -> void: layer.queue_free())
+	watch.pressed.connect(_on_watch_ad.bind(layer, watch, cancel, retry))
+
+# Rewarded-ad flow for the refill prompt: show the ad, and only on an earned
+# result refill the tokens, persist, and retry the song the player was starting.
+func _on_watch_ad(layer: CanvasLayer, watch: Button, cancel: Button, retry: Callable) -> void:
+	watch.disabled = true
+	cancel.disabled = true
+	var r: RewardedAds.RewardResult = await _rewarded().show_rewarded()
+	if r != null and r.earned:
+		_state.refill_play_tokens()
+		BoardStore.save(_state)
+		_refresh()
+		layer.queue_free()
+		retry.call()
+	else:
+		layer.queue_free()
+		if r == null or not r.cancelled:
+			_set_status("Ad unavailable — try again shortly.")
+
 # Launch an Emblade's Challenge: pick one of Emblade's tracks (deterministically
 # from the board seed + roll nonce) and play it as a full HARD rhythm challenge.
 # The board resolves the big payout + unlocks the song's card on return.
@@ -1060,6 +1139,9 @@ func _launch_challenge() -> void:
 	var song := EmbladeSongs.pick(pick_seed)
 	if String(song.id) == "":
 		_set_status("No Emblade tracks available yet.")
+		return
+	# Playing a song for dice spends a play token; out of tokens → ad to refill.
+	if not _try_spend_play_token(_launch_challenge):
 		return
 	_set_status("★ EMBLADE'S CHALLENGE — %s" % String(song.title))
 	GameFlow.start_tour_gig({
@@ -1099,6 +1181,9 @@ func _resolve_returning_event() -> void:
 func _on_play_music() -> void:
 	# Launch a gig that returns here and awards dice on completion. Reuses the
 	# existing tour-gig handoff (game.gd marks it played + routes to return_to).
+	# Playing a song for dice spends a play token; out of tokens → ad to refill.
+	if not _try_spend_play_token(_on_play_music):
+		return
 	var all_maxed := _state.completion_fraction() >= 1.0
 	var final_challenge := all_maxed and not _state.final_challenge_done
 	GameFlow.start_tour_gig({
@@ -1435,6 +1520,9 @@ func _open_collection() -> void:
 # resolved by _resolve_returning_gig's card_replay branch.
 func _launch_card_replay(id: String) -> void:
 	if id == "":
+		return
+	# Replaying a song for dice spends a play token; out of tokens → ad to refill.
+	if not _try_spend_play_token(_launch_card_replay.bind(id)):
 		return
 	var title := EmbladeSongs.title_for(id) if id.begins_with("emblade_") else GeneratedCards.title_for(id)
 	GameFlow.start_tour_gig({

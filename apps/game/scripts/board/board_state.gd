@@ -32,6 +32,12 @@ var unlocked_dice: Array = ["standard"]
 var owned_cards: Array = []               # Array[String] card/song ids
 var card_plays: Dictionary = {}           # card_id → times replayed
 var card_packs: int = 0                   # unopened card packs
+# Play-song tokens — the energy gate on playing a song for dice/rewards (Emblade
+# challenges + card replays). Capped at MAX; when it hits 0 the player refills to
+# full by watching a rewarded ad (RewardedAds). Starts full so the loop is
+# immediately playable.
+const MAX_PLAY_TOKENS := 5
+var play_tokens: int = MAX_PLAY_TOKENS
 
 func _init(b: BoardModel.Board = null) -> void:
 	if b != null:
@@ -153,6 +159,21 @@ func spend_pack() -> bool:
 	card_packs -= 1
 	return true
 
+# --- play-song tokens --------------------------------------------------------
+func can_play_song() -> bool:
+	return play_tokens > 0
+
+# Spend one play-song token. Returns true if one was available.
+func spend_play_token() -> bool:
+	if play_tokens <= 0:
+		return false
+	play_tokens -= 1
+	return true
+
+# Refill to full (the rewarded-ad reward). Idempotent; never exceeds MAX.
+func refill_play_tokens() -> void:
+	play_tokens = MAX_PLAY_TOKENS
+
 # Credit the reward for the tile the player landed on, at the roll's multiplier
 # (multiplier scales landing rewards, not distance — §3).
 func grant_landing(multiplier: int = 1) -> Dictionary:
@@ -223,6 +244,7 @@ func to_dict() -> Dictionary:
 		"owned_cards": owned_cards.duplicate(),
 		"card_plays": card_plays.duplicate(),
 		"card_packs": card_packs,
+		"play_tokens": play_tokens,
 	}
 
 static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
@@ -264,4 +286,6 @@ static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
 		for k in cp:
 			s.card_plays[String(k)] = int(cp[k])
 	s.card_packs = maxi(0, int(d.get("card_packs", 0)))
+	# Old saves (pre play-tokens) default to a full tank.
+	s.play_tokens = clampi(int(d.get("play_tokens", MAX_PLAY_TOKENS)), 0, MAX_PLAY_TOKENS)
 	return s
