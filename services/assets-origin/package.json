@@ -1,0 +1,11 @@
+{
+  "name": "@songmoney/assets-origin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static origin for streamed song assets (charts + audio). Dev stand-in for the production R2/CDN origin.",
+  "scripts": {
+    "start": "node server.mjs",
+    "manifest": "node build-manifest.mjs"
+  }
+}

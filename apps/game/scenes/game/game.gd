@@ -76,6 +76,12 @@ func _ready() -> void:
 	if want == "":
 		want = GameFlow.pending_difficulty
 	if want != "":
+		# Stream the picked song's assets into the cache before play() loads them,
+		# so a World-Tour gig / Emblade challenge plays the REAL track on first land
+		# instead of the fixture. A no-op when already cached, offline, or no origin
+		# is configured — play()'s fixture fallback still covers those. _ready can
+		# await; play() stays synchronous (bool) for its callers/tests.
+		await _ensure_song_streamed(GameFlow.pending_song_id, want)
 		play(want)
 	else:
 		_show_select(true)
@@ -377,10 +383,47 @@ func _load_fixture(difficulty: String) -> bool:
 		return false
 	return true
 
-# A player-downloaded song's cached assets, by convention. The download/cache
-# pipeline (from R2, user-gated) writes a chart per difficulty + one audio file
-# under this directory; until a song is cached these simply don't exist and the
-# caller falls back to the fixture.
+# Stream a catalog song's assets into the cache if not already present. Driven by
+# SongDownloader against the configured asset origin (CDN / R2 in prod, a static
+# origin in dev). Never throws and never blocks the loop: a miss/offline/failure
+# just leaves the cache empty so play() falls back to the fixture. Injectable for
+# headless tests via set_song_downloader().
+var _downloader: SongDownloader = null
+
+func set_song_downloader(dl: SongDownloader) -> void:
+	_downloader = dl
+
+func _ensure_song_streamed(song_id: String, difficulty: String) -> void:
+	if song_id == "" or not Difficulty.is_valid(difficulty):
+		return
+	# Already cached? Nothing to do (keeps tests that pre-stage the cache offline).
+	var paths := song_cache_paths(song_id, difficulty)
+	if FileAccess.file_exists(paths["chart"]) and FileAccess.file_exists(paths["audio"]):
+		return
+	# Offline mode never streams (fixtures only).
+	if Api.is_offline():
+		return
+	var base := Api.config().effective_asset_base()
+	if base == "" or base.begins_with("res://"):
+		return
+	var dl := _downloader
+	var owned := false
+	if dl == null:
+		dl = SongDownloader.new()
+		dl.asset_base = base
+		dl.timeout_seconds = Api.config().timeout_seconds
+		add_child(dl)
+		owned = true
+	var res: Dictionary = await dl.ensure(song_id, [difficulty])
+	if owned:
+		dl.queue_free()
+	if not res.get("ok", false):
+		push_warning("SongDownloader: %s (%s/%s) — using fixture" % [res.get("error", "?"), song_id, difficulty])
+
+# A player-downloaded song's cached assets, by convention. SongDownloader (streamed
+# from the asset origin) writes a chart per difficulty + one audio file under this
+# directory; until a song is cached these simply don't exist and the caller falls
+# back to the fixture.
 const SONG_CACHE_DIR := "user://songs"
 
 static func song_cache_paths(song_id: String, difficulty: String) -> Dictionary:
