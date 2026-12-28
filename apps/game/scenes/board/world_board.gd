@@ -25,12 +25,14 @@ const TILE_COLORS := {
 	"treasure": Color("#ffd166"), "landmark": Color("#90be6d"),
 	"event": Color("#f72585"), "bonus": Color("#ff9f1c"),
 	"shield": Color("#48cae4"), "rest": Color("#bdb2ff"),
+	"challenge": Color("#ff3b7b"),
 }
 const TILE_ICONS := {
 	"start": "START", "coins_small": "¢", "coins_medium": "¢¢", "coins_large": "¢¢¢",
 	"jackpot": "JACKPOT", "dice": "🎲", "music_note": "♪", "artist": "ARTIST",
 	"mystery": "?", "remix": "REMIX", "treasure": "CHEST", "landmark": "★",
 	"event": "EVENT", "bonus": "BONUS", "shield": "SHIELD", "rest": "REST",
+	"challenge": "★ EMBLADE",
 }
 
 # Genre-driven board themes (the board reflects the genre of the songs that play
@@ -69,6 +71,7 @@ var _token: Node3D = null
 var _camera: Camera3D = null
 var _busy := false
 var _pending_reward_msg := ""
+var _pending_popups: Array = []        # [{text,color,big}] flushed after HUD builds
 
 # Theme + motion
 var _theme: Dictionary = {}
@@ -83,6 +86,7 @@ var _board_audio: TourAudio = null          # procedural SFX playback (move/land
 
 # HUD refs
 var _hud: CanvasLayer = null
+var _hud_root: Control = null          # anchor for flashy floating-number popups
 var _name_label: Label = null
 var _completion_bar: ProgressBar = null
 var _completion_label: Label = null
@@ -112,6 +116,10 @@ func _ready() -> void:
 	if _pending_reward_msg != "":
 		_set_status(_pending_reward_msg)
 		_pending_reward_msg = ""
+	# Flush any reward popups queued by a returning gig/challenge (now in-tree).
+	for p in _pending_popups:
+		_popup_number(String(p.text), p.color, bool(p.big))
+	_pending_popups.clear()
 
 func _resolve_theme(genre: String) -> Dictionary:
 	if GENRE_THEMES.has(genre):
@@ -180,7 +188,8 @@ func _make_tile(index: int, count: int, tile: BoardModel.TileDef) -> MeshInstanc
 	var pos := _tile_position(index, count)
 	# Special tiles sit a touch higher so they read at a glance.
 	var special := tile.type in [BoardModel.T_EVENT, BoardModel.T_LANDMARK,
-		BoardModel.T_JACKPOT, BoardModel.T_DICE, BoardModel.T_TREASURE]
+		BoardModel.T_JACKPOT, BoardModel.T_DICE, BoardModel.T_TREASURE,
+		BoardModel.T_CHALLENGE]
 	pos.y = 0.1 if special else 0.0
 	mi.position = pos
 	var col: Color = TILE_COLORS.get(tile.type, Color("#bdb2ff"))
@@ -523,9 +532,9 @@ func _build_environment() -> void:
 	env.ambient_light_energy = 0.65
 	# Cinematic grade: HDR bloom, ambient occlusion, soft depth fog, punchy tone.
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.2          # only genuinely bright emissives bloom
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 1.1          # emissive pops + bursts bloom a touch more
 	env.ssao_enabled = true
 	env.ssao_radius = 2.2
 	env.ssao_intensity = 1.6
@@ -866,6 +875,7 @@ func _build_hud() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
+	_hud_root = root
 
 	var top := VBoxContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -930,6 +940,9 @@ func _build_hud() -> void:
 	var char_btn := _nav_button_styled("Character")
 	char_btn.pressed.connect(_open_loadout)
 	nav.add_child(char_btn)
+	var coll_btn := _nav_button_styled("Collection")
+	coll_btn.pressed.connect(_open_collection)
+	nav.add_child(coll_btn)
 	nav.add_child(_nav_button("Settings", GameFlow.State.SETTINGS))
 	bottom.add_child(nav)
 
@@ -1000,20 +1013,37 @@ func _on_roll() -> void:
 	if parts.size() > 1:
 		sum_txt += " = %d" % steps
 	_set_status("🎲 %s%s" % [sum_txt, ("  ·  DOUBLES!" if doubles else "")])
+	# A big, exciting roll total pops up (gold + huge on doubles).
+	_popup_number(str(steps), Color("#ffd166") if doubles else Color("#4cc9f0"), doubles)
 	var plan := _state.apply_steps(steps)
 	BoardStore.save(_state)
 	await _animate_move(int(plan.from), int(plan.to))
 	var reward := _state.grant_landing(1)
 	BoardStore.save(_state)
 	var tile := _state.current_tile()
+	# Landing impact: particle burst + tile punch, brighter on a big-value tile.
+	var tile_col: Color = TILE_COLORS.get(tile.type, Color("#bdb2ff"))
+	var big_tile := tile.type in [BoardModel.T_JACKPOT, BoardModel.T_TREASURE,
+		BoardModel.T_CHALLENGE, BoardModel.T_LANDMARK]
+	if _token != null:
+		_spawn_burst(_token.position, tile_col, big_tile)
+	_pop_tile(int(plan.to))
 	var msg := "Landed on %s" % tile.type.replace("_", " ")
 	if reward.coins > 0:
 		msg += "  ·  +%d 🪙" % reward.coins
+		_popup_number("+%d 🪙" % reward.coins, Color("#ffd166"), reward.coins >= 1000)
 	if reward.dice > 0:
 		msg += "  ·  +%d 🎲" % reward.dice
+		_popup_number("+%d 🎲" % reward.dice, Color("#4cc9f0"))
 	_set_status(msg)
 	_refresh_unlocks()
 	_busy = false
+	# Landing on an Emblade's Challenge square launches a full rhythm challenge that
+	# plays one of Emblade's tracks (big coin + dice payout, unlocks its card).
+	if tile.type == BoardModel.T_CHALLENGE:
+		_refresh()
+		_launch_challenge()
+		return
 	# Landing on an event tile launches its musical mini-game (kind 1/2/3). The
 	# board resolves the reward on return (_resolve_returning_event).
 	if tile.type == BoardModel.T_EVENT:
@@ -1021,6 +1051,27 @@ func _on_roll() -> void:
 		_launch_event(tile.event_kind)
 		return
 	_refresh()
+
+# Launch an Emblade's Challenge: pick one of Emblade's tracks (deterministically
+# from the board seed + roll nonce) and play it as a full HARD rhythm challenge.
+# The board resolves the big payout + unlocks the song's card on return.
+func _launch_challenge() -> void:
+	var pick_seed: int = _board.generation_seed * 131 + _state.roll_nonce
+	var song := EmbladeSongs.pick(pick_seed)
+	if String(song.id) == "":
+		_set_status("No Emblade tracks available yet.")
+		return
+	_set_status("★ EMBLADE'S CHALLENGE — %s" % String(song.title))
+	GameFlow.start_tour_gig({
+		"return_to": GameFlow.State.WORLD_BOARD,
+		"board_gig": true,
+		"emblade_challenge": true,
+		"song_id": String(song.id),
+		"song_title": String(song.title),
+	})
+	GameFlow.pending_song_id = String(song.id)
+	GameFlow.pending_difficulty = "hard"
+	GameFlow.to_state(GameFlow.State.PLAYING)
 
 # Launch the event mini-game for a tile's kind; the board is the return target.
 func _launch_event(kind: int) -> void:
@@ -1085,6 +1136,41 @@ func _resolve_returning_gig() -> void:
 	var grade := String(res.get("grade", "C"))
 	var perfect := bool(res.get("perfect_play", false))
 	var combo := bool(res.get("full_combo", false))
+	# Emblade's Challenge: a big coins + dice payout (scaled by the song's length),
+	# unlock the song's replayable card, and award a card pack. Resolved here so it
+	# persists even if the player closes mid-celebration.
+	if bool(gig.get("emblade_challenge", false)):
+		var song_id := String(gig.get("song_id", ""))
+		var title := String(gig.get("song_title", song_id))
+		var dur := float(res.get("duration_s", res.get("audio_length", 150.0)))
+		var first_clear := not _state.owns_card(song_id)
+		var r := BoardEconomy.emblade_challenge_reward(grade, perfect, combo, dur, first_clear)
+		_state.coins += int(r.coins)
+		_state.dice += int(r.dice)
+		if song_id != "":
+			_state.unlock_card(song_id)
+		_state.grant_packs(1)
+		CharacterSkins.refresh(_state)
+		BoardStore.save(_state)
+		GameFlow.clear_tour_gig()
+		_pending_reward_msg = "★ %s CLEARED (%s) — Emblade card unlocked + 1 card pack!" % [title, grade]
+		_pending_popups.append({"text": "+%d 🪙" % int(r.coins), "color": Color("#ffd166"), "big": true})
+		_pending_popups.append({"text": "+%d 🎲" % int(r.dice), "color": Color("#4cc9f0"), "big": false})
+		return
+	# Replaying an owned card from the Collection — tapering coins + dice payout.
+	if bool(gig.get("card_replay", false)):
+		var cid := String(gig.get("song_id", ""))
+		var cdur := float(res.get("duration_s", res.get("audio_length", 120.0)))
+		var rr := BoardEconomy.card_replay_reward(_state.card_play_count(cid), cdur)
+		_state.coins += int(rr.coins)
+		_state.dice += int(rr.dice)
+		_state.note_card_play(cid)
+		BoardStore.save(_state)
+		GameFlow.clear_tour_gig()
+		_pending_reward_msg = "Replay reward — +%d 🪙 · +%d 🎲" % [int(rr.coins), int(rr.dice)]
+		_pending_popups.append({"text": "+%d 🪙" % int(rr.coins), "color": Color("#ffd166"), "big": false})
+		_pending_popups.append({"text": "+%d 🎲" % int(rr.dice), "color": Color("#4cc9f0"), "big": false})
+		return
 	var award := _state.award_song_dice(grade, perfect, combo, false)
 	_pending_reward_msg = "Set complete — +%d 🎲 (%s)" % [int(award.total), grade]
 	if bool(gig.get("final_challenge", false)):
@@ -1098,8 +1184,12 @@ func _resolve_returning_gig() -> void:
 func _celebrate_completion() -> void:
 	_state.mark_complete()
 	CharacterSkins.refresh(_state)
+	# Completing a board awards a premium card pack (a fistful of new song cards).
+	_state.grant_packs(2)
 	BoardStore.save(_state)
-	_set_status("🎉 %s COMPLETE! A new world awaits soon." % _board.name)
+	_spawn_confetti()
+	_popup_number("🎉 COMPLETE!", Color("#ffd166"), true)
+	_set_status("🎉 %s COMPLETE! +2 card packs · a new world awaits soon." % _board.name)
 
 # ---------------------------------------------------------------------------
 # Small UI helpers
@@ -1116,6 +1206,146 @@ func _clear(nodes: Array) -> void:
 func _set_status(msg: String) -> void:
 	if _status_label != null:
 		_status_label.text = msg
+
+# ---------------------------------------------------------------------------
+# Flashy floating numbers + landing/celebration FX
+# ---------------------------------------------------------------------------
+# A big, exciting number that bursts in from a punchy over-scale, kicks up, and
+# fades — used for roll totals and coin/dice gains. `big` makes it huge + golden
+# (jackpots, challenge payouts). Headless-safe: no-ops when not in the tree.
+func _popup_number(text: String, color: Color, big := false) -> void:
+	if _hud_root == null or not is_inside_tree():
+		return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.set_anchors_preset(Control.PRESET_CENTER)
+	lbl.offset_left = -600; lbl.offset_right = 600
+	lbl.offset_top = -210; lbl.offset_bottom = -90
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 170 if big else 112)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	lbl.add_theme_constant_override("outline_size", 18 if big else 12)
+	lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	lbl.add_theme_constant_override("shadow_offset_x", 0)
+	lbl.add_theme_constant_override("shadow_offset_y", 8)
+	_hud_root.add_child(lbl)
+	lbl.pivot_offset = Vector2(600, 60)
+	lbl.scale = Vector2(0.2, 0.2)
+	lbl.modulate = Color(1, 1, 1, 0)
+	var rise := -150.0 if big else -110.0
+	var tw := create_tween().set_parallel(true)
+	# Springy over-scale pop in.
+	tw.tween_property(lbl, "scale", Vector2(1.25, 1.25), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate", Color(1, 1, 1, 1), 0.12)
+	tw.chain().tween_property(lbl, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE)
+	# Then float up + fade out.
+	var tout := create_tween().set_parallel(true)
+	tout.tween_property(lbl, "position:y", lbl.position.y + rise, 0.85).set_delay(0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tout.tween_property(lbl, "modulate", Color(1, 1, 1, 0), 0.5).set_delay(0.8)
+	tout.chain().tween_callback(lbl.queue_free)
+
+# A one-shot particle burst at a board world position (landing / reward pop).
+func _spawn_burst(world_pos: Vector3, color: Color, big := false) -> void:
+	if not is_inside_tree():
+		return
+	var fx := GPUParticles3D.new()
+	fx.one_shot = true
+	fx.explosiveness = 1.0
+	fx.amount = 48 if big else 24
+	fx.lifetime = 1.0 if big else 0.7
+	fx.position = world_pos + Vector3(0, 0.4, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.2
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 80.0
+	pm.initial_velocity_min = 2.0 if big else 1.2
+	pm.initial_velocity_max = 5.0 if big else 3.0
+	pm.gravity = Vector3(0, -4.0, 0)
+	pm.scale_min = 0.08 if big else 0.05
+	pm.scale_max = 0.22 if big else 0.13
+	pm.color = color.lightened(0.3)
+	fx.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.16, 0.16) if big else Vector2(0.1, 0.1)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.emission_enabled = true
+	sm.emission = color.lightened(0.3)
+	sm.emission_energy_multiplier = 2.2
+	sm.albedo_color = Color(1, 1, 1, 0.95)
+	qm.material = sm
+	fx.draw_pass_1 = qm
+	add_child(fx)
+	fx.restart()
+	fx.emitting = true
+	get_tree().create_timer(1.6).timeout.connect(func():
+		if is_instance_valid(fx): fx.queue_free())
+
+# A quick scale-punch on a landed tile so the landing reads with impact.
+func _pop_tile(index: int) -> void:
+	if not is_inside_tree() or index < 0 or index >= _tile_nodes.size():
+		return
+	var tile: Node3D = _tile_nodes[index]
+	if tile == null:
+		return
+	tile.scale = Vector3(1.35, 1.35, 1.35)
+	var tw := create_tween()
+	tw.tween_property(tile, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+# A big celebratory confetti fountain over the whole board (board complete).
+func _spawn_confetti() -> void:
+	if not is_inside_tree():
+		return
+	var fx := GPUParticles3D.new()
+	fx.one_shot = true
+	fx.explosiveness = 0.85
+	fx.amount = 220
+	fx.lifetime = 3.2
+	fx.position = Vector3(0, 6.0, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(TILE_RADIUS, 0.4, TILE_RADIUS)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 55.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 4.5
+	pm.gravity = Vector3(0, -5.5, 0)
+	pm.angular_velocity_min = -360.0
+	pm.angular_velocity_max = 360.0
+	pm.scale_min = 0.1
+	pm.scale_max = 0.24
+	pm.color_ramp = _confetti_ramp()
+	fx.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.18, 0.12)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.vertex_color_use_as_albedo = true
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.material = sm
+	fx.draw_pass_1 = qm
+	add_child(fx)
+	fx.restart()
+	fx.emitting = true
+	get_tree().create_timer(4.2).timeout.connect(func():
+		if is_instance_valid(fx): fx.queue_free())
+
+func _confetti_ramp() -> GradientTexture1D:
+	var g := Gradient.new()
+	g.set_color(0, Color("#ff2d95"))
+	g.add_point(0.33, Color("#ffd166"))
+	g.add_point(0.66, Color("#4cc9f0"))
+	g.set_color(1, Color("#80ffd1"))
+	var tex := GradientTexture1D.new()
+	tex.gradient = g
+	return tex
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var l := Label.new()
@@ -1181,3 +1411,39 @@ func _open_loadout() -> void:
 		_set_status("Dice: %s" % DiceTypes.by_id(id).name))
 	menu.closed.connect(func(): layer.queue_free())
 	menu.open(_state)
+
+# Open the card Collection — view owned cards, open card packs, replay a song for
+# a tapering reward. Replays launch the normal song pipeline and resolve on return.
+func _open_collection() -> void:
+	if _busy:
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var menu := CollectionMenu.new()
+	layer.add_child(menu)
+	add_child(layer)
+	menu.packs_opened.connect(func(ids):
+		BoardStore.save(_state)
+		_refresh()
+		if not ids.is_empty():
+			_set_status("Opened a pack — %d new card(s)!" % ids.size()))
+	menu.replay_requested.connect(_launch_card_replay)
+	menu.closed.connect(func(): layer.queue_free())
+	menu.open(_state)
+
+# Replay an owned card: play its song again (board gig) for a tapering reward,
+# resolved by _resolve_returning_gig's card_replay branch.
+func _launch_card_replay(id: String) -> void:
+	if id == "":
+		return
+	var title := EmbladeSongs.title_for(id) if id.begins_with("emblade_") else GeneratedCards.title_for(id)
+	GameFlow.start_tour_gig({
+		"return_to": GameFlow.State.WORLD_BOARD,
+		"board_gig": true,
+		"card_replay": true,
+		"song_id": id,
+		"song_title": title,
+	})
+	GameFlow.pending_song_id = id
+	GameFlow.pending_difficulty = "medium"
+	GameFlow.to_state(GameFlow.State.PLAYING)

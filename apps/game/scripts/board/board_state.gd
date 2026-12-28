@@ -11,7 +11,7 @@ extends RefCounted
 
 # A fresh player starts with a small dice grant so the loop is immediately
 # playable; thereafter dice come primarily from rhythm performance (§1/§5).
-const STARTING_DICE := 10
+const STARTING_DICE := 14
 
 var board: BoardModel.Board = null
 var position: int = 0
@@ -26,6 +26,12 @@ var selected_skin: String = "orb"
 var unlocked_skins: Array = ["orb"]
 var selected_dice: String = "standard"
 var unlocked_dice: Array = ["standard"]
+# Card collection — songs the player owns and can replay from the Collection for
+# coins/dice. Emblade cards unlock by beating their challenge; generated-song cards
+# unlock from card packs. card_plays tracks replays (for the reward taper).
+var owned_cards: Array = []               # Array[String] card/song ids
+var card_plays: Dictionary = {}           # card_id → times replayed
+var card_packs: int = 0                   # unopened card packs
 
 func _init(b: BoardModel.Board = null) -> void:
 	if b != null:
@@ -118,6 +124,35 @@ func select_dice(id: String) -> bool:
 		return true
 	return false
 
+# --- card collection ---------------------------------------------------------
+func owns_card(id: String) -> bool:
+	return owned_cards.has(id)
+
+# Add a card to the collection. Returns true if it was newly unlocked.
+func unlock_card(id: String) -> bool:
+	if id == "" or owned_cards.has(id):
+		return false
+	owned_cards.append(id)
+	return true
+
+func card_play_count(id: String) -> int:
+	return int(card_plays.get(id, 0))
+
+# Record a replay of an owned card (bumps its play count for the reward taper).
+func note_card_play(id: String) -> void:
+	card_plays[id] = card_play_count(id) + 1
+
+func grant_packs(n: int) -> void:
+	card_packs = maxi(0, card_packs + n)
+
+# Spend one pack. Returns true if one was available (the caller then rolls its
+# contents via CardPacks and unlock_card()s each result).
+func spend_pack() -> bool:
+	if card_packs <= 0:
+		return false
+	card_packs -= 1
+	return true
+
 # Credit the reward for the tile the player landed on, at the roll's multiplier
 # (multiplier scales landing rewards, not distance — §3).
 func grant_landing(multiplier: int = 1) -> Dictionary:
@@ -185,6 +220,9 @@ func to_dict() -> Dictionary:
 		"unlocked_skins": unlocked_skins.duplicate(),
 		"selected_dice": selected_dice,
 		"unlocked_dice": unlocked_dice.duplicate(),
+		"owned_cards": owned_cards.duplicate(),
+		"card_plays": card_plays.duplicate(),
+		"card_packs": card_packs,
 	}
 
 static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
@@ -217,4 +255,13 @@ static func from_dict(d: Dictionary, b: BoardModel.Board) -> BoardState:
 			s.unlocked_dice.append(String(k))
 	if not s.unlocked_dice.has("standard"):
 		s.unlocked_dice.append("standard")
+	var oc = d.get("owned_cards", [])
+	if oc is Array:
+		for k in oc:
+			s.owned_cards.append(String(k))
+	var cp = d.get("card_plays", {})
+	if cp is Dictionary:
+		for k in cp:
+			s.card_plays[String(k)] = int(cp[k])
+	s.card_packs = maxi(0, int(d.get("card_packs", 0)))
 	return s

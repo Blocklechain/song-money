@@ -28,6 +28,16 @@ func test_refresh_unlocks_earned_skins() -> void:
 	# idempotent — refreshing again gains nothing new
 	assert_true(CharacterSkins.refresh(s).is_empty())
 
+func test_new_skins_unlock_thresholds() -> void:
+	var s := _fresh()
+	for id in ["comet", "crown"]:
+		assert_false(CharacterSkins.is_unlocked(id, s), "%s locked at start" % id)
+	s.completed_board_ids = [1, 2, 3, 4]
+	assert_true(CharacterSkins.is_unlocked("comet", s), "comet after 4 boards")
+	assert_false(CharacterSkins.is_unlocked("crown", s), "crown needs 6")
+	s.completed_board_ids = [1, 2, 3, 4, 5, 6]
+	assert_true(CharacterSkins.is_unlocked("crown", s), "crown after 6")
+
 func test_next_unlocked_cycles() -> void:
 	var s := _fresh()
 	assert_eq(CharacterSkins.next_unlocked("orb", s), "orb", "only orb unlocked → stays")

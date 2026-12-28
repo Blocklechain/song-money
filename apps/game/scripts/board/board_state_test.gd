@@ -47,8 +47,8 @@ func test_landing_on_a_coin_tile_credits_coins() -> void:
 	assert_true(idx >= 0, "board has a small-coin tile")
 	s.position = idx
 	var r := s.grant_landing(1)
-	assert_eq(r.coins, 50)
-	assert_eq(s.coins, 50)
+	assert_eq(r.coins, 60)
+	assert_eq(s.coins, 60)
 
 func test_song_awards_dice() -> void:
 	var s := _fresh()

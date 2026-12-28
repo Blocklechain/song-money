@@ -20,9 +20,9 @@ func test_bonuses_stack_on_base() -> void:
 	assert_eq(BoardEconomy.dice_for_result("A", false, true, false).total, 8, "A + full combo")
 
 func test_coin_reward_scales_with_multiplier() -> void:
-	assert_eq(BoardEconomy.coin_reward("coins_large", 1), 400)
-	assert_eq(BoardEconomy.coin_reward("coins_large", 5), 2000)
-	assert_eq(BoardEconomy.coin_reward("jackpot", 1), 1500)
+	assert_eq(BoardEconomy.coin_reward("coins_large", 1), 480)
+	assert_eq(BoardEconomy.coin_reward("coins_large", 5), 2400)
+	assert_eq(BoardEconomy.coin_reward("jackpot", 1), 1800)
 	assert_eq(BoardEconomy.coin_reward("dice", 1), 0, "dice tiles pay dice, not coins")
 
 func test_landmark_costs() -> void:

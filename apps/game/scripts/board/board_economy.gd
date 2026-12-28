@@ -32,11 +32,52 @@ static func dice_for_result(grade: String, perfect_play: bool, full_combo: bool,
 		"total": base + first_bonus + combo_bonus,
 	}
 
+# Emblade's Challenge payout — deliberately large, since these are full (often
+# long) tracks: coins fund the next monument tier and dice keep the board moving.
+# Scales with the song's length (seconds) and the grade earned. First clear pays a
+# completion bonus on top. Returns {coins, dice, card_unlocked, duration_s}.
+#   grade S+ ≈ A 4-minute first clear → ~2600 coins + ~40 dice.
+static func emblade_challenge_reward(grade: String, perfect_play: bool,
+		full_combo: bool, duration_s: float, first_clear: bool) -> Dictionary:
+	var secs := clampf(duration_s, 20.0, 360.0)
+	var grade_mult := 1.0
+	if perfect_play:
+		grade_mult = 1.6
+	else:
+		match grade:
+			"S": grade_mult = 1.4
+			"A": grade_mult = 1.2
+			"B": grade_mult = 1.05
+			"C": grade_mult = 0.9
+			_: grade_mult = 0.75
+	# Base scales with length: ~10 coins & ~0.14 dice per second, before grade.
+	var coins := int(round((300.0 + secs * 10.0) * grade_mult))
+	var dice := int(round((6.0 + secs * 0.14) * grade_mult))
+	if full_combo:
+		coins += 400
+		dice += 6
+	if first_clear:
+		coins += 500
+		dice += 10
+	return {"coins": coins, "dice": dice, "card_unlocked": true, "duration_s": secs}
+
+# Replaying an owned card (Emblade or a generated-song card) from the collection
+# pays again — generously the first few times, then tapering so it can't be farmed
+# forever. `play_count` is how many times this card was ALREADY played.
+static func card_replay_reward(play_count: int, duration_s: float) -> Dictionary:
+	var secs := clampf(duration_s, 20.0, 360.0)
+	var taper := 1.0 / (1.0 + 0.5 * float(maxi(0, play_count)))   # 1, .67, .5, .4 …
+	var coins := int(round((150.0 + secs * 4.0) * taper))
+	var dice := int(round((3.0 + secs * 0.06) * taper))
+	return {"coins": coins, "dice": maxi(1, dice)}
+
 # Coins granted by landing on a tile, at the roll's reward multiplier (§3: the
 # multiplier scales eligible LANDING rewards). 0 for tiles that pay no coins.
+# Landing payouts (§3). Tuned generous so a board builds out without a grind —
+# roughly +20% over the original table so coins keep pace with upgrade costs.
 const TILE_COINS := {
-	"coins_small": 50, "coins_medium": 150, "coins_large": 400, "jackpot": 1500,
-	"treasure": 600, "bonus": 200, "rest": 25,
+	"coins_small": 60, "coins_medium": 180, "coins_large": 480, "jackpot": 1800,
+	"treasure": 720, "bonus": 240, "rest": 30,
 }
 
 static func coin_reward(tile_type: String, multiplier: int = 1) -> int:

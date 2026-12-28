@@ -51,9 +51,17 @@ func open(state) -> void:
 	panel.add_theme_stylebox_override("panel", psb)
 	center.add_child(panel)
 
+	# A scroll wrapper so the (now larger) character + dice catalogs never overflow
+	# on a short screen.
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 900)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 16)
-	panel.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(col)
 
 	# Header
 	var head := HBoxContainer.new()

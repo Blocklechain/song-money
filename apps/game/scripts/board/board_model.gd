@@ -27,6 +27,10 @@ const T_EVENT := "event"
 const T_BONUS := "bonus"
 const T_SHIELD := "shield"
 const T_REST := "rest"
+# Emblade's Challenge — landing here launches a full rhythm CHALLENGE level that
+# plays one of Emblade's own tracks (see EmbladeSongs). Placed explicitly like
+# events (never from the weighted pool) so a board always has exactly N of them.
+const T_CHALLENGE := "challenge"
 
 # One movement space on the board.
 class TileDef extends RefCounted:
@@ -107,7 +111,7 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 		palette: Dictionary, seed: int, tile_count: int, path_type: String,
 		landmarks: Array, tile_weights: Dictionary, difficulty: String = "beginner",
 		reward_dice: int = 15, reward_coins: int = 1000, next_board_id: int = 0,
-		version: int = 1, event_count: int = 3) -> Board:
+		version: int = 1, event_count: int = 3, challenge_count: int = 2) -> Board:
 	var b := Board.new()
 	b.board_id = board_id
 	b.chapter_id = chapter_id
@@ -151,9 +155,25 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 			event_slots[eidx] = ek
 			ek = (ek % 3) + 1
 
-	# The weighted pool never produces events (they are placed explicitly above).
+	# Place EXACTLY `challenge_count` Emblade's Challenge tiles, spread around the
+	# ring and offset half a spacing from the events so the two never cluster. Like
+	# events, they are explicit (never from the weighted pool), so every board has a
+	# fixed number of challenge squares regardless of seed.
+	var challenge_slots := {}
+	for c in range(challenge_count):
+		var cidx := int(round((float(c) + 0.5) * b.tile_count / float(maxi(1, challenge_count))))
+		cidx = clampi(cidx, 1, b.tile_count - 1)
+		var cguard := 0
+		while (cidx == 0 or lm_slots.has(cidx) or event_slots.has(cidx) or challenge_slots.has(cidx)) and cguard < b.tile_count * 2:
+			cidx = (cidx % (b.tile_count - 1)) + 1
+			cguard += 1
+		if cidx != 0 and not lm_slots.has(cidx) and not event_slots.has(cidx) and not challenge_slots.has(cidx):
+			challenge_slots[cidx] = true
+
+	# The weighted pool never produces events or challenges (placed explicitly above).
 	var weights := tile_weights.duplicate()
 	weights.erase(T_EVENT)
+	weights.erase(T_CHALLENGE)
 
 	var st := TourRoll.seed_state(seed & TourRoll.MASK)
 	var tiles: Array = []
@@ -164,6 +184,8 @@ static func generate(board_id: int, chapter_id: int, name: String, theme: String
 			tiles.append(TileDef.new(i, T_LANDMARK, String(lm_slots[i])))
 		elif event_slots.has(i):
 			tiles.append(TileDef.new(i, T_EVENT, "", int(event_slots[i])))
+		elif challenge_slots.has(i):
+			tiles.append(TileDef.new(i, T_CHALLENGE))
 		else:
 			tiles.append(TileDef.new(i, _weighted_pick(st, weights)))
 	b.tiles = tiles
@@ -189,11 +211,11 @@ static func _weighted_pick(st: Array, weights: Dictionary) -> String:
 # --- Hand-authored flagship: Board 1, "Melody Meadow" (§7/§15/§19) ----------
 static func melody_meadow() -> Board:
 	var landmarks: Array = [
-		LandmarkDef.new("starter_stage", "Starter Stage", 5, 80, 1.6),
-		LandmarkDef.new("vinyl_fountain", "Vinyl Fountain", 5, 120, 1.6),
-		LandmarkDef.new("melody_cafe", "Melody Café", 5, 160, 1.6),
-		LandmarkDef.new("music_garden", "Music Garden", 5, 220, 1.6),
-		LandmarkDef.new("sound_tower", "Sound Tower", 5, 300, 1.6),
+		LandmarkDef.new("starter_stage", "Starter Stage", 5, 80, 1.5),
+		LandmarkDef.new("vinyl_fountain", "Vinyl Fountain", 5, 120, 1.5),
+		LandmarkDef.new("melody_cafe", "Melody Café", 5, 160, 1.5),
+		LandmarkDef.new("music_garden", "Music Garden", 5, 200, 1.5),
+		LandmarkDef.new("sound_tower", "Sound Tower", 5, 260, 1.5),
 	]
 	# Warm, playful meadow palette (deep green + golden + sky) — never near-black.
 	var palette := {"bg": "#173a2b", "accent": "#ffd166", "secondary": "#4cc9f0"}

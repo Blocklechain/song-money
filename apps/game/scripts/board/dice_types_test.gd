@@ -55,3 +55,14 @@ func test_from_dict_defaults_safe() -> void:
 	var s := BoardState.from_dict({}, BoardModel.melody_meadow())
 	assert_eq(s.selected_dice, "standard", "defaults to standard")
 	assert_true(s.is_dice_unlocked("standard"), "standard always present")
+
+func test_new_dice_unlock_thresholds() -> void:
+	var s := _state()
+	for id in ["even", "arc", "chaos"]:
+		assert_false(DiceTypes.is_unlocked(id, s), "%s locked at start" % id)
+	s.completed_board_ids = [1, 2, 3, 4]
+	assert_true(DiceTypes.is_unlocked("even", s), "even after 4 boards")
+	assert_false(DiceTypes.is_unlocked("arc", s), "arc needs 6")
+	s.completed_board_ids = [1, 2, 3, 4, 5, 6, 7, 8]
+	assert_true(DiceTypes.is_unlocked("arc", s), "arc after 6")
+	assert_true(DiceTypes.is_unlocked("chaos", s), "chaos after 8")

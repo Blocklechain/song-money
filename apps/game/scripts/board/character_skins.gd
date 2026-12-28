@@ -12,6 +12,8 @@ const CATALOG := [
 	{"id": "star",  "name": "Star Token", "shape": "prism",   "color": "#ffd166", "glow": "#ffd166", "energy": 1.8, "unlock": "Max every landmark on a board"},
 	{"id": "prism", "name": "Prism",      "shape": "prism",   "color": "#7b2ff7", "glow": "#b06bff", "energy": 2.0, "unlock": "Complete 3 boards"},
 	{"id": "gold",  "name": "Gold Orb",   "shape": "capsule", "color": "#ffd700", "glow": "#ffcc00", "energy": 2.4, "unlock": "Complete 5 boards"},
+	{"id": "comet", "name": "Comet",      "shape": "capsule", "color": "#4cc9f0", "glow": "#80ffd1", "energy": 2.2, "unlock": "Complete 4 boards"},
+	{"id": "crown", "name": "Crown Jewel","shape": "prism",   "color": "#ff3b7b", "glow": "#ffd166", "energy": 2.8, "unlock": "Complete 6 boards"},
 ]
 
 static func by_id(id: String) -> Dictionary:
@@ -31,7 +33,9 @@ static func is_unlocked(id: String, state) -> bool:
 		"cube": return completed >= 1
 		"star": return state.completion_fraction() >= 1.0 or completed >= 1
 		"prism": return completed >= 3
+		"comet": return completed >= 4
 		"gold": return completed >= 5
+		"crown": return completed >= 6
 	return false
 
 # Auto-unlock any newly-earned skins into the state. Returns the newly unlocked ids.
